@@ -1582,7 +1582,8 @@
         $$('[data-required]', form).forEach((inp) => {
           const field = inp.closest('.field');
           const val = inp.value.trim();
-          const bad = !val || (inp.type === 'email' && !EMAIL.test(val));
+          // a phone number carries at least 9 digits, however it is punctuated (the API applies the same rule)
+          const bad = !val || (inp.type === 'email' && !EMAIL.test(val)) || (inp.type === 'tel' && (val.match(/\d/g) || []).length < 9);
           field.classList.toggle('is-invalid', bad);
           if (bad && !first) first = inp;
         });

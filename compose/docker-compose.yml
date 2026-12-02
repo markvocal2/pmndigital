@@ -41,6 +41,8 @@ services:
       MAIL_FROM: ${MAIL_FROM:-}
       MAIL_FROM_NAME: ${MAIL_FROM_NAME:-PMN Digital}
       LEAD_NOTIFY_TO: ${LEAD_NOTIFY_TO:-}
+      # copy (cc) of every lead mail; an empty value switches the copy off
+      LEAD_NOTIFY_CC: ${LEAD_NOTIFY_CC-support@pmndigital.co}
       DRIVE_API_URL: ${DRIVE_API_URL:-http://drive:80}
       DRIVE_USER: ${DRIVE_USER:-app}
       DRIVE_PASS: ${DRIVE_PASS:-}

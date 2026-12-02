@@ -769,7 +769,8 @@ html:not(.js) .menu__list { visibility: visible; }
 
 .form { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--gutter); row-gap: 1.7rem; }
 .form__title { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; padding-bottom: .4rem; }
-.field { grid-column: 1 / -1; display: grid; gap: .45rem; position: relative; }
+/* align-content: a field beside one that shows its error line keeps its own height (underlines stay level) */
+.field { grid-column: 1 / -1; display: grid; gap: .45rem; position: relative; align-content: start; }
 .field--half { grid-column: span 1; }
 .field label { font-size: .875rem; font-weight: 500; color: var(--mute); }
 .field label b { color: var(--fg); font-weight: 500; }

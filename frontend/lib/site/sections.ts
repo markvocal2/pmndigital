@@ -150,7 +150,7 @@ export function registerForm(h: HomeData): Raw {
       ${HP}
       <div class="field"><label for="reg-name">ชื่อ-นามสกุล <b>*</b></label><input id="reg-name" name="name" type="text" placeholder="ชื่อของคุณ" autocomplete="name" maxlength="120" data-required required aria-required="true">${fieldErr()}</div>
       <div class="field field--half"><label for="reg-email">อีเมล <b>*</b></label><input id="reg-email" name="email" type="email" placeholder="you@company.com" autocomplete="email" maxlength="160" data-required required aria-required="true">${fieldErr('กรุณากรอกอีเมลที่ถูกต้อง')}</div>
-      <div class="field field--half"><label for="reg-phone">เบอร์โทร</label><input id="reg-phone" name="phone" type="tel" placeholder="08X-XXX-XXXX" autocomplete="tel" maxlength="40">${fieldErr()}</div>
+      <div class="field field--half"><label for="reg-phone">เบอร์โทร <b>*</b></label><input id="reg-phone" name="phone" type="tel" placeholder="08X-XXX-XXXX" autocomplete="tel" maxlength="40" data-required required aria-required="true">${fieldErr('กรุณากรอกเบอร์โทรที่ติดต่อได้')}</div>
       <div class="field"><label for="reg-service">บริการที่สนใจ</label>${serviceSelect('reg-service')}${fieldErr()}</div>
       <div class="field"><label for="reg-code">โค้ดส่วนลด (ถ้ามี)</label><input id="reg-code" name="couponCode" type="text" placeholder="เช่น MONTH20" maxlength="40">${fieldErr()}</div>
       <div class="form__foot"><button class="badge badge--fill badge--lg" type="submit">รับสิทธิพิเศษฟรี ${ARW}</button><p class="form__note">เราเคารพความเป็นส่วนตัวของคุณ · ไม่มีค่าใช้จ่าย</p></div>
@@ -165,7 +165,8 @@ export function contactForm(): Raw {
       ${HP}
       <div class="field field--half"><label for="c-name">ชื่อ-นามสกุล <b>*</b></label><input id="c-name" name="name" type="text" placeholder="ชื่อของคุณ" autocomplete="name" maxlength="120" data-required required aria-required="true">${fieldErr()}</div>
       <div class="field field--half"><label for="c-company">บริษัท / องค์กร</label><input id="c-company" name="company" type="text" placeholder="ชื่อองค์กร" autocomplete="organization" maxlength="160">${fieldErr()}</div>
-      <div class="field"><label for="c-email">อีเมล <b>*</b></label><input id="c-email" name="email" type="email" placeholder="you@company.com" autocomplete="email" maxlength="160" data-required required aria-required="true">${fieldErr('กรุณากรอกอีเมลที่ถูกต้อง')}</div>
+      <div class="field field--half"><label for="c-email">อีเมล <b>*</b></label><input id="c-email" name="email" type="email" placeholder="you@company.com" autocomplete="email" maxlength="160" data-required required aria-required="true">${fieldErr('กรุณากรอกอีเมลที่ถูกต้อง')}</div>
+      <div class="field field--half"><label for="c-phone">เบอร์โทร <b>*</b></label><input id="c-phone" name="phone" type="tel" placeholder="08X-XXX-XXXX" autocomplete="tel" maxlength="40" data-required required aria-required="true">${fieldErr('กรุณากรอกเบอร์โทรที่ติดต่อได้')}</div>
       <div class="field"><label for="c-service">บริการที่สนใจ</label>${serviceSelect('c-service')}${fieldErr()}</div>
       <div class="field"><label for="c-detail">รายละเอียดโครงการ</label><textarea id="c-detail" name="message" rows="4" placeholder="เล่าให้เราฟังเกี่ยวกับสิ่งที่คุณอยากทำ..." maxlength="4000"></textarea>${fieldErr()}</div>
       <div class="form__foot"><button class="badge badge--fill badge--lg" type="submit">ส่งข้อความ ${ARW}</button><p class="form__note">เราเคารพความเป็นส่วนตัวของคุณ</p></div>

@@ -7,6 +7,9 @@ import { CmsService } from './cms.service';
 import { CouponsService } from './coupons.service';
 import { MailService } from '../mail/mail.service';
 
+/** Every lead mail is copied here unless LEAD_NOTIFY_CC says otherwise. */
+const DEFAULT_LEAD_CC = 'support@pmndigital.co';
+
 @Injectable()
 export class LeadsService {
   private readonly logger = new Logger('LeadsService');
@@ -28,7 +31,7 @@ export class LeadsService {
       type: dto.type as LeadType,
       name: dto.name,
       email: dto.email,
-      phone: dto.phone ?? null,
+      phone: dto.phone.trim(),
       company: dto.company ?? null,
       service: dto.service ?? null,
       message: dto.message ?? null,
@@ -63,7 +66,7 @@ export class LeadsService {
         this.logger.warn('lead notify skipped — no recipient configured');
         return;
       }
-      await this.mail.sendLeadNotification(lead, recipients);
+      await this.mail.sendLeadNotification(lead, recipients, this.notifyCc(recipients));
     } catch (e) {
       this.logger.error(
         `lead notify failed: ${e instanceof Error ? e.message : e}`,
@@ -80,6 +83,18 @@ export class LeadsService {
     if (env.length) return env;
     const settings = await this.cms.getSettings();
     return settings.contactEmail ? [settings.contactEmail] : [];
+  }
+
+  /**
+   * Copy (cc) of every lead mail: LEAD_NOTIFY_CC (comma-separated) replaces the default, and an empty
+   * value switches the copy off. An address that already is a recipient is not copied again.
+   */
+  private notifyCc(to: string[]): string[] {
+    const taken = new Set(to.map((s) => s.toLowerCase()));
+    return (process.env.LEAD_NOTIFY_CC ?? DEFAULT_LEAD_CC)
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => s && !taken.has(s.toLowerCase()));
   }
 
   async list(opts: { page?: number; limit?: number; type?: string; status?: string }) {

@@ -134,7 +134,7 @@ export async function submitLeadAction(input: {
   type: 'REGISTER' | 'CONTACT';
   name: string;
   email: string;
-  phone?: string;
+  phone: string;
   company?: string;
   service?: string;
   message?: string;

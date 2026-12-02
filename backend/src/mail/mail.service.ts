@@ -73,6 +73,7 @@ export class MailService {
 
   async send(opts: {
     to: string | string[];
+    cc?: string | string[];
     subject: string;
     html: string;
     text?: string;
@@ -82,16 +83,22 @@ export class MailService {
       this.logger.warn(`send skipped (SMTP not configured): "${opts.subject}"`);
       return { sent: false, error: 'SMTP not configured' };
     }
+    const cc = (Array.isArray(opts.cc) ? opts.cc.join(', ') : opts.cc) || undefined;
     try {
       const info = await this.transporter.sendMail({
         from: this.fromHeader(),
         to: Array.isArray(opts.to) ? opts.to.join(', ') : opts.to,
+        cc,
         subject: opts.subject,
         html: opts.html,
         text: opts.text ?? stripHtml(opts.html),
         replyTo: opts.replyTo,
       });
-      this.logger.log(`sent "${opts.subject}" → ${opts.to} (${info.messageId})`);
+      this.logger.log(`sent "${opts.subject}" → ${opts.to}${cc ? ` cc ${cc}` : ''} (${info.messageId})`);
+      // the server can accept some recipients and refuse others without failing the whole message
+      if (info.rejected?.length) {
+        this.logger.warn(`"${opts.subject}": refused by the mail server → ${info.rejected.join(', ')}`);
+      }
       return { sent: true, messageId: info.messageId };
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
@@ -137,6 +144,7 @@ export class MailService {
       source?: string | null;
     },
     to: string | string[],
+    cc?: string | string[],
   ): Promise<SendResult> {
     const typeLabel =
       lead.type === 'REGISTER' ? 'ลงทะเบียนรับสิทธิพิเศษ' : 'ติดต่อสอบถาม';
@@ -163,6 +171,7 @@ export class MailService {
     </div>`;
     return this.send({
       to,
+      cc,
       subject: `[PMN Digital] Lead ใหม่: ${typeLabel} — ${lead.name}`,
       html,
       replyTo: lead.email,

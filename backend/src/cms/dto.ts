@@ -109,11 +109,17 @@ export class MediaChunkDto {
   @IsOptional() @IsString() @MaxLength(120) type?: string;
 }
 
+/** Shown under the form, so it is written for the visitor. */
+const LEAD_PHONE_MSG = 'กรุณากรอกเบอร์โทรติดต่อ (ตัวเลขอย่างน้อย 9 หลัก)';
+
 export class CreateLeadDto {
   @IsIn(['REGISTER', 'CONTACT']) type: string;
   @IsString() @MinLength(1) @MaxLength(120) name: string;
   @IsEmail() @MaxLength(160) email: string;
-  @IsOptional() @IsString() @MaxLength(40) phone?: string;
+  // Required: up to 40 characters holding at least 9 digits — "081-234-5678", "+66 81 234 5678", "02-123-4567 ต่อ 12".
+  @IsString({ message: LEAD_PHONE_MSG })
+  @Matches(/^(?=[\s\S]{1,40}$)(?:\D*\d){9,}\D*$/, { message: LEAD_PHONE_MSG })
+  phone: string;
   @IsOptional() @IsString() @MaxLength(160) company?: string;
   @IsOptional() @IsString() @MaxLength(160) service?: string;
   @IsOptional() @IsString() @MaxLength(4000) message?: string;

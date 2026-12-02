@@ -79,7 +79,8 @@ function MailSection({ defaultTo }: { defaultTo: string }) {
       <p className="mt-4 text-xs leading-relaxed text-slate-400">
         เมื่อมีลูกค้ากรอกฟอร์ม (ลงทะเบียน/ติดต่อ) ระบบจะส่งอีเมลแจ้งเตือนไปยัง{' '}
         <code className="text-slate-200">LEAD_NOTIFY_TO</code> (ถ้าตั้งไว้) หรือ{' '}
-        <b className="text-slate-200">อีเมลในช่อง “ช่องทางติดต่อ” ด้านบน</b> โดยอัตโนมัติ
+        <b className="text-slate-200">อีเมลในช่อง “ช่องทางติดต่อ” ด้านบน</b> โดยอัตโนมัติ{' '}
+        และส่งสำเนา (cc) ถึง <b className="text-slate-200">support@pmndigital.co</b> ทุกครั้ง
       </p>
 
       <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end">
