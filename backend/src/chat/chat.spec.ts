@@ -196,7 +196,9 @@ describe('ChatService', () => {
   });
 
   it('tries an unreadable answer once more', async () => {
-    f.mockResolvedValueOnce(ok('{')).mockResolvedValueOnce(ok(answer({})));
+    f.mockResolvedValueOnce(ok('')) // wakes the model
+      .mockResolvedValueOnce(ok('{'))
+      .mockResolvedValueOnce(ok(answer({})));
     await expect(
       s.reply([{ role: 'user', content: 'x' }]),
     ).resolves.toBeTruthy();
@@ -210,6 +212,24 @@ describe('ChatService', () => {
     expect(s.state()).toBe('off');
     await expect(s.reply([{ role: 'user', content: 'x' }])).rejects.toThrow();
     expect(f).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends two at a time and lets the rest wait', async () => {
+    let now = 0;
+    let most = 0;
+    f.mockImplementation(async () => {
+      most = Math.max(most, ++now);
+      await new Promise((r) => setTimeout(r, 5));
+      now--;
+      return ok(answer({}));
+    });
+    const all = await Promise.allSettled(
+      Array.from({ length: 12 }, () =>
+        s.reply([{ role: 'user', content: 'x' }]),
+      ),
+    );
+    expect(most).toBe(2);
+    expect(all.filter((r) => r.status === 'fulfilled')).toHaveLength(10);
   });
 
   it('wakes the model once', async () => {

@@ -22,9 +22,11 @@ const LOADED_MS = 25 * 60_000;
 /** After a failure, answer "off" at once for this long instead of making every visitor wait. */
 const PAUSE_MS = 60_000;
 const ANSWER_MS = 30_000;
-/** Cloudflare gives up on a request after 100 s. */
-const WAKE_MS = 90_000;
-const MAX_PARALLEL = 4;
+/** Cloudflare gives up on a request after 100 s; loading takes about 60. */
+const WAKE_MS = 80_000;
+/** The model serves 6 at a time, shared with chat.pmndigital.co; the site takes 2 and lets a few wait. */
+const MAX_PARALLEL = 2;
+const MAX_WAITING = 8;
 /** Shown on the site when neither the settings nor the home content hold a number. */
 const PHONE = '062-949-2351';
 
@@ -40,6 +42,7 @@ export class ChatService {
   private pausedUntil = 0;
   private waking: Promise<void> | null = null;
   private running = 0;
+  private readonly waiting: (() => void)[] = [];
   private prompt: { text: string; at: number } | null = null;
 
   constructor(private readonly cms: CmsService) {}
@@ -54,7 +57,7 @@ export class ChatService {
     return now < this.pausedUntil ? 'off' : 'waking';
   }
 
-  /** Called when a visitor opens the chat: loads the model while they read and type. */
+  /** Called when a visitor starts to type: loads the model while they read and type. */
   wake(): ChatState {
     const state = this.state();
     if (state === 'waking' && !this.waking) {
@@ -71,21 +74,15 @@ export class ChatService {
   }
 
   async reply(turns: ChatTurn[]): Promise<ChatAnswer> {
-    const state = this.state();
-    if (state === 'off')
+    if (this.wake() === 'waking') await this.waking;
+    if (this.state() !== 'ready')
       throw new ServiceUnavailableException({ reason: 'off' });
-    if (this.running >= MAX_PARALLEL)
-      throw new ServiceUnavailableException({ reason: 'busy' });
-    this.running++;
+    await this.slot();
     const t = Date.now();
     try {
       for (let i = 0; i < 2; i++) {
         const a = parseAnswer(
-          await this.complete(
-            withLanguage(recent(turns)),
-            state === 'ready' ? ANSWER_MS : WAKE_MS,
-            500,
-          ),
+          await this.complete(withLanguage(recent(turns)), ANSWER_MS, 500),
           turns,
         );
         if (a) {
@@ -97,8 +94,21 @@ export class ChatService {
       }
       throw new ServiceUnavailableException({ reason: 'unreadable' });
     } finally {
-      this.running--;
+      const next = this.waiting.shift();
+      if (next) next();
+      else this.running--;
     }
+  }
+
+  private async slot(): Promise<void> {
+    if (this.running < MAX_PARALLEL) {
+      this.running++;
+      return;
+    }
+    if (this.waiting.length >= MAX_WAITING)
+      throw new ServiceUnavailableException({ reason: 'busy' });
+    // the one who finishes hands its place over
+    await new Promise<void>((go) => this.waiting.push(go));
   }
 
   private async complete(

@@ -125,10 +125,12 @@ window.pmnChat = ({ askp, ask, log, list, say, box, team, faq, still }) => {
     talk();
   };
 
-  /* เปิดหน้าต่าง: ปลุกโมเดลไว้ระหว่างที่ลูกค้าอ่าน */
+  /* เปิดหน้าต่าง: ถามสถานะอย่างเดียว   เริ่มพิมพ์: ปลุกโมเดล (กินหน่วยความจำบน DGX มาก ไม่ปลุกให้คนที่แค่เปิดดู) */
   let asked = 0; const note = askp.querySelector('.askp__n');
   const opened = async () => { if (askp.hidden || Date.now() - asked < 60000) return; asked = Date.now(); try { ai = (await (await fetch(API)).json()).state; } catch { ai = 'off'; }
     if (ai !== 'off') note.replaceChildren(...['ผู้ช่วย AI อาจตอบผิดได้', 'ฝ่ายขายยืนยันให้อีกครั้ง'].flatMap(t => [el('span', 'nb', t), ' '])); };
+  let woke = 0;
+  box.addEventListener('input', () => { if (ai === 'off' || Date.now() - woke < 600000) return; woke = Date.now(); fetch(API + '?wake=1').then(r => r.json()).then(r => { ai = r.state; }).catch(() => {}); });
   new MutationObserver(opened).observe(askp, { attributes: true, attributeFilter: ['hidden'] });
 
   if (s.turns.length) { askp.classList.add('is-talk'); s.turns.forEach(t => paint(t.me, t.t)); if (s.step === 'check') card(); }

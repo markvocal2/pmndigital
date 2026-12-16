@@ -6,6 +6,7 @@ import {
   HttpException,
   HttpStatus,
   Post,
+  Query,
   Req,
 } from '@nestjs/common';
 import type { Request } from 'express';
@@ -25,10 +26,13 @@ export class ChatController {
 
   constructor(private readonly chat: ChatService) {}
 
-  /** Asked when the window opens; starts loading the model when it is asleep. */
+  /**
+   * The window asks for the state when it opens. `?wake=1` comes with the first key the visitor types:
+   * only then is the model loaded (45 GB on the DGX), not for everyone who just looks.
+   */
   @Get()
-  open() {
-    return { state: this.chat.wake() };
+  open(@Query('wake') wake?: string) {
+    return { state: wake ? this.chat.wake() : this.chat.state() };
   }
 
   @Post()
