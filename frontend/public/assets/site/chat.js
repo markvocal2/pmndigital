@@ -12,7 +12,7 @@ window.pmnChat = ({ askp, ask, log, list, say, box, team, faq, still }) => {
 
   /* ฟองข้อความ: เบอร์โทรและอีเมลในคำตอบกดได้ */
   // คำที่เบราว์เซอร์ชอบตัดกลางคำ
-  const whole = t => t.split(/(สต[็๊]อกสินค้า|สต[็๊]อก|เรียลไทม์|ซอฟต์แวร์|เวิร์กโฟลว์|ฟีเจอร์|แพ็กเกจ|สเปรดชีต|แดชบอร์ด|บาร์โค้ด|ออนไลน์)/).map((x, i) => i % 2 ? el('span', 'nb', x) : x);
+  const whole = t => t.split(/(สต[็๊]อกสินค้า|สต[็๊]อก|เรียลไทม์|ซอฟต์แวร์|เวิร์กโฟลว์|ฟีเจอร์|แพ็กเกจ|สเปรดชีต|แดชบอร์ด|บาร์โค้ด|ออนไลน์|\d+–\d+)/).map((x, i) => i % 2 ? el('span', 'nb', x) : x);
   const rich = t => t.split(/(0\d{1,2}-\d{3}-\d{3,4}|[\w.+-]+@[\w-]+(?:\.[\w-]+)+)/).flatMap((x, i) => { if (i % 2 === 0) return whole(x); const a = el('a', '', x); a.href = x.includes('@') ? 'mailto:' + x : 'tel:' + x.replace(/-/g, ''); return a; });
   const paint = (me, t) => { const p = el('p', me ? 'me' : 'bot'); p.append(...(me ? whole(t) : t.split('\n').flatMap((l, i) => [...(i ? [el('br')] : []), ...rich(l)]))); log.append(p); return p; };
   // x = ขั้นข้อมูลติดต่อ ไม่ส่งให้ AI
@@ -73,7 +73,7 @@ window.pmnChat = ({ askp, ask, log, list, say, box, team, faq, still }) => {
     draw();
   };
   const cancel = () => { s.step = 'talk'; s.info = {}; bot('ยกเลิกแล้วค่ะ ยังไม่มีข้อมูลส่งออกไป มีเรื่องไหนอยากถามต่อ พิมพ์ได้เลยนะคะ', 'Cancelled. Nothing was sent. Feel free to keep asking.'); draw(); };
-  const card = () => { log.querySelectorAll('.sum').forEach(x => x.remove()); askp.classList.add('is-talk'); const row = (h, v) => el('span', 'sum__r', el('small', '', h), el('span', '', v));
+  const card = () => { log.querySelectorAll('.sum').forEach(x => x.remove()); askp.classList.add('is-talk'); const row = (h, v) => el('span', 'sum__r', el('small', '', h), el('span', '', ...whole(v)));
     log.append(el('p', 'bot sum', T('ตรวจก่อนส่งนะคะ', 'Please check before sending.'), row(T('ความต้องการ', 'What you need'), s.need), row(T('ชื่อ', 'Name'), s.info.name), row(T('อีเมล', 'Email'), s.info.email), row(T('เบอร์โทร', 'Phone'), s.info.phone), el('small', '', T('ใช้เพื่อให้ฝ่ายขายติดต่อกลับเท่านั้น', 'Used only so that our sales team can contact you.')))); down(); };
 
   const MAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}/i, TEL = /\+?\d(?:[\s().-]{0,2}\d){8,14}/;

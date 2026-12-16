@@ -8,7 +8,7 @@ export const SITE = 'https://pmndigital.co';
 /** Where the design's files live (written by tools/site-design/build.py). */
 export const A = '/assets/site/';
 /** Bump when anything under public/assets changes (cache-busting query). */
-export const ASSET_V = '202612162';
+export const ASSET_V = '202612163';
 
 export type NavKey = 'home' | 'services' | 'portfolio' | 'pricing' | 'contact' | 'blog' | 'status' | null;
 

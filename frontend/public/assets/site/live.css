@@ -32,4 +32,4 @@
 .sum small{font-size:.88rem;color:#b6c0da}
 .askp__log:not(:empty)~.askp__q:not(:empty){margin-top:2px}
 /* แยกเป็นกล่อง เบราว์เซอร์จะตัดคำรอบข้างถูก ("จัดการ|สต็อก" ไม่ใช่ "จัดกา|รสต็อก") */
-.askp__log p:not(.sum) .nb { display: inline-block; }
+.askp__log p .nb { display: inline-block; }
