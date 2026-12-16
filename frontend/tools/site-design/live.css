@@ -1,0 +1,28 @@
+/* What the live site has and the static design does not. Uses the design's own variables. */
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.form .bad textarea { border-color: #b3201a; }
+.form__say.is-bad { color: #b3201a; font-weight: 600; } .form__say a { color: inherit; }
+.form .btn[disabled] { opacity: .6; cursor: progress; }
+
+/* client logos that link to the client */
+:is(.belt, .wall) a { display: grid; place-items: center; width: 100%; height: 100%; }
+
+/* article covers without a still of their own */
+:is(.lead1__pic, .side__pic, .post__pic, .trio__pic) video { width: 100%; height: 100%; object-fit: cover; }
+
+/* article: key points, YouTube, approved comments */
+.keys { padding: 18px 22px; border-radius: 14px; background: color-mix(in srgb, currentColor 6%, transparent); }
+.keys > p { font-weight: 600; } .prose .keys ul { margin-top: 6px; }
+.yt { aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #0b0e18; } .yt iframe { width: 100%; height: 100%; border: 0; display: block; }
+.prose video { max-width: 100%; height: auto; border-radius: 14px; }
+.said { margin-top: 14px; padding: 0; list-style: none; border-top: 1px solid var(--paper-line); } .said li { padding: 16px 0; border-bottom: 1px solid var(--paper-line); }
+.said b { font-weight: 600; } .said time { margin-left: 8px; color: var(--paper-2); font-size: .94rem; } .said p + p { margin-top: 4px; white-space: pre-line; }
+
+/* status: anything but "working normally", and days without data */
+.now.is-warn .now__i { background: #9a5b00; } .now.is-down .now__i { background: #b3201a; }
+.sv__s.is-warn { color: #8a5200; } .sv__s.is-down { color: #b3201a; }
+:is(.upt, .sv__d) svg .na { opacity: .25; }
+
+.promos + .sec { padding-top: 0; }
+/* an article without a cover */
+.paper>.wrap>.read:first-child{padding-top:clamp(40px,5vw,72px)}

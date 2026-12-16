@@ -1,149 +1,142 @@
 /* Services · Portfolio · Pricing · Contact */
-import { defaultHomeContent } from '@/lib/home-content';
-import { designOr, loadCtx, pad2, portfolioWorks } from '../data';
-import { html, raw } from '../html';
-import { contactForm, discountSwitch, ILLUS_NOTE, phero, plans, processSection, proof, railsBlock, worksGrid } from '../sections';
-import { ico, renderPage } from '../shell';
+import { defaultHomeContent, type HomeData } from '@/lib/home-content';
+import { getAllArticles, getCats, loadCtx } from '../data';
+import { CONTACT, F, flow as FLOW, more as MORE, PF_READ, PORTFOLIO, PRICING, SERVICES, sums as SUMS, svcDetails as DETAILS, TECH_SPRITE, works as WORKS } from '../design';
+import { html, raw, type Raw } from '../html';
+import { leadFields, logosOf, logoTile, PHONE_FIELD, plans, techGroups, techItem, trio } from '../sections';
+import { A, faqItems, hoursOf, ico, renderPage } from '../shell';
+import { copy, fill, pick, thai } from '../text';
 
 const D = defaultHomeContent;
+/** A page heading the CMS keeps in two halves. */
+const heading = (a: { title: string; titleMuted: string }, d: { title: string; titleMuted: string }, design: string): Raw =>
+  a.title === d.title && a.titleMuted === d.titleMuted ? raw(design) : html`${thai(a.title)} ${thai(a.titleMuted)}`;
 
-const SVC_ART = [
-  { id: 'database', src: 'svc-database.webp', alt: 'ไอคอนฐานข้อมูลทรงกระบอกกับตารางข้อมูล' },
-  { id: 'erp', src: 'svc-erp.webp', alt: 'ระบบ ERP เชื่อมคลังสินค้า การเงิน โรงงาน และบุคลากรไว้ที่ศูนย์กลางเดียว' },
-  { id: 'crm', src: 'svc-crm.webp', alt: 'การ์ดข้อมูลลูกค้ากับแชต ดาว และกรวยการขาย' },
-  { id: 'custom', src: 'svc-custom.webp', alt: 'แล็ปท็อปและมือถือที่แสดงแอปที่สร้างเฉพาะ พร้อมจิ๊กซอว์และเฟือง' },
+/* ---------------- services ---------------- */
+const dH = copy(D.servicesPage.details.map((d) => d.h), DETAILS.map((d) => d.h));
+const dP = copy(D.servicesPage.details.map((d) => d.p), DETAILS.map((d) => d.p));
+const dF = copy(D.servicesPage.details.flatMap((d) => d.feats), DETAILS.flatMap((d) => d.feats));
+const mH = copy(D.servicesPage.more.map((m) => m.h), MORE.map((m) => m.h));
+const mD = copy(D.servicesPage.more.map((m) => m.d), MORE.map((m) => m.d));
+const fH = copy(D.process.map((p) => p.t), FLOW.map((p) => p.h));
+const fD = copy(D.process.map((p) => p.d), FLOW.map((p) => p.d));
+const TECH_GROUPS: [string, string[]][] = [
+  ['ข้อมูล', ['PostgreSQL', 'MySQL', 'MongoDB', 'Redis']],
+  ['เบื้องหลังระบบ', ['Node.js', '.NET', 'Python', 'Docker', 'Kubernetes']],
+  ['หน้าจอและคลาวด์', ['React', 'Next.js', 'AWS', 'Google Cloud']],
 ];
 
 export async function renderServices(): Promise<string> {
   const c = await loadCtx();
   const sp = c.home.servicesPage;
-  const titleMuted =
-    sp.titleMuted === D.servicesPage.titleMuted ? raw('<span class="nw">ครบทุกขั้นตอน</span> ในที่เดียว') : sp.titleMuted;
-  const lead = designOr(
-    sp.subtitle,
-    D.servicesPage.subtitle,
-    'PMN ยินดีช่วยวางระบบให้ธุรกิจของคุณ ตั้งแต่จัดการข้อมูลจนทั้งองค์กรใช้งานได้ง่ายทุกวัน — ออกแบบ พัฒนา ติดตั้ง และดูแลให้ครบในทีมเดียว',
-  );
   const details = sp.details.map((d, i) => {
-    const art = SVC_ART[i % SVC_ART.length];
-    const label = c.home.services[i]?.t ?? d.n.replace(/^\d+\s*·\s*/, '');
-    const feats = d.feats.map((f) => html`<li>${ico('i-check')}<span>${f}</span></li>`);
-    return html`<article class="svc-detail" id="${i < SVC_ART.length ? art.id : `service-${i + 1}`}">
-  <div class="svc-detail__media"><div class="svc-detail__sticky" data-rise><img src="/assets/img/${art.src}" alt="${art.alt}" width="1200" height="1200" loading="lazy" decoding="async"></div></div>
-  <div class="svc-detail__body">
-    <h2 class="h2" data-line>${d.h}</h2>
-    <p class="lead" data-line data-delay=".1">${d.p}</p>
-    <p class="svc-detail__label caps">${label}</p>
-    <ul class="feat-list">${feats}</ul>
-  </div>
-</article>`;
+    const art = DETAILS[i] as (typeof DETAILS)[number] | undefined;
+    const id = art?.id ?? `service-${i + 1}`;
+    const act = art ? raw(art.act) : html`<div class="svc__a"><a class="btn btn--main" href="/contact">ปรึกษาฟรี ${ico('arrow')}</a></div>`;
+    // the design animates four scenes; a fifth service shows a process picture
+    const scene = art ? raw(art.scene) : html`<div class="svc__p"><img src="${A}img/process-${(i % 5) + 1}.webp" width="1600" height="1199" alt="" loading="lazy"></div>`;
+    return html`<section class="svc" id="${id}" aria-labelledby="${id}-h"><div class="wrap svc__g"><div class="svc__t"><h2 id="${id}-h">${dH(d.h)}</h2><p class="lead">${dP(d.p)}</p><ul class="ticks">${d.feats.map(
+      (f) => html`<li>${ico('check')}<span>${dF(f)}</span></li>`,
+    )}</ul>${act}</div>${scene}</div></section>`;
   });
-  const addons = sp.more.map(
-    (m) =>
-      html`<li class="addon"><span class="addon__en caps">${m.k.charAt(0) + m.k.slice(1).toLowerCase()}</span><span class="addon__name en">${m.h}</span><span class="addon__desc">${m.d}</span></li>`,
+  const flow = c.home.process.map(
+    (s, i) =>
+      html`<li><img src="${A}img/process-${Math.min(i, 4) + 1}.webp" width="900" height="600" alt="" loading="lazy"><div><h3><span class="num">${i + 1}</span> ${fH(s.t)}</h3><p>${fD(s.d)}</p></div></li>`,
   );
-  const main = html`
-${phero({
-  lines: [sp.title, titleMuted],
-  lead,
-  caps: 'Services',
-  meta: `${pad2(sp.details.length)} core · ${pad2(sp.more.length)} add-on`,
-  obj: 'svc-custom.webp',
-  objB: 'svc-database-sm.webp',
-})}
-<section class="sec s-dark" aria-label="บริการหลัก">${details}</section>
-<section class="sec s-light" aria-labelledby="addon-title">
-  <div class="sec-head"><h2 class="h2" id="addon-title" data-line>${sp.moreTitle}<span class="count">( ${pad2(sp.more.length)} )</span></h2></div>
-  <ul class="addons">${addons}</ul>
-</section>
-<section class="sec s-dark" aria-labelledby="exp-title">
-  <div class="sec-head"><h2 class="h2" id="exp-title" data-line>${sp.expertiseTitle}</h2><p class="sec-head__note">${sp.expertiseDesc}</p></div>
-  ${railsBlock(c.home, 'เลือกเครื่องมือให้เหมาะกับงาน', 'ไม่ยึดติดเครื่องมือเดียว — เพื่อความเร็ว ความปลอดภัย และการดูแลระยะยาว')}
-</section>
-${processSection(c.home)}
-`;
+  const groups = techGroups(c.home.techs, TECH_GROUPS.map((g) => g[1]));
+  const label = (g: string[]) => TECH_GROUPS.find((t) => t[1].some((x) => x.toLowerCase() === g[0].toLowerCase()))?.[0] ?? 'อื่น ๆ';
   return renderPage({
     ctx: c,
     nav: 'services',
     title: 'บริการ · PMN Digital',
     description: 'ออกแบบฐานข้อมูล ERP, CRM และซอฟต์แวร์สั่งทำ ครบทุกขั้นตอนในทีมเดียว — PMN Digital',
     canonical: '/services',
-    bodyClass: 'page-services',
-    footerCta: {
-      title: 'ไม่แน่ใจว่าธุรกิจคุณต้องการระบบแบบไหน?',
-      lead: 'คุยกับเราฟรี เราจะช่วยวิเคราะห์และแนะนำแนวทางที่เหมาะกับคุณที่สุด',
-      second: { href: '/pricing', label: 'ดูแพ็กเกจและราคา' },
-    },
-    main,
+    bodyClass: 'p-svc',
+    company: true,
+    main: fill(SERVICES, {
+      servicesH1: heading(sp, D.servicesPage, F.servicesH1),
+      servicesLead: pick(sp.subtitle, D.servicesPage.subtitle, F.servicesLead),
+      details: html`<div class="svcs">${details}</div>`,
+      moreTitle: pick(sp.moreTitle, D.servicesPage.moreTitle, F.moreTitle),
+      more: html`<dl class="lines">${sp.more.map((m) => html`<div><dt>${mH(m.h)}</dt><dd>${mD(m.d)}</dd></div>`)}</dl>`,
+      flow: html`<ol class="flow">${flow}</ol>`,
+      expTitle: pick(sp.expertiseTitle, D.servicesPage.expertiseTitle, F.expTitle),
+      expDesc: pick(sp.expertiseDesc, D.servicesPage.expertiseDesc, F.expDesc),
+      techSprite: raw(TECH_SPRITE),
+      tech: html`<div class="tech">${groups.map((g) => html`<div><h3>${label(g)}</h3><ul>${g.map((t) => techItem(t, true))}</ul></div>`)}</div>`,
+    }),
   });
 }
 
-const WORK_FILTERS: { key: string; label: string }[] = [
-  { key: 'erp', label: 'ERP' },
-  { key: 'crm', label: 'CRM' },
-  { key: 'database', label: 'Database' },
-  { key: 'custom', label: 'Custom' },
+/* ---------------- portfolio ---------------- */
+type Work = HomeData['portfolio']['allWork'][number];
+// the design shows distribution before finance; same order for WORKS, which it was extracted in
+const WORK_ORDER = [0, 1, 4, 2, 3, 5];
+const dw = WORK_ORDER.map((i) => D.portfolio.allWork[i]);
+const wM = copy(dw.map((w) => w.m), WORKS.map((w) => w.m));
+const wT = copy(dw.map((w) => w.t), WORKS.map((w) => w.t));
+const wD = copy(dw.map((w) => w.d), WORKS.map((w) => w.d));
+const KIND: Record<string, string> = { erp: 'ERP', crm: 'CRM', database: 'ฐานข้อมูล', custom: 'สั่งทำ' };
+const kindName = (k: string) => KIND[k] ?? k.charAt(0).toUpperCase() + k.slice(1);
+/* Illustration + Thai name of the industry, matched to a project by its tag or title. */
+const FIELD: [RegExp, number][] = [
+  [/manufactur|ผลิต/i, 0],
+  [/retail|ค้าปลีก/i, 1],
+  [/distribut|คลัง|กระจาย/i, 2],
+  [/fintech|finance|bank|การเงิน|database/i, 3],
+  [/logistic|ขนส่ง/i, 4],
+  [/health|medical|แพทย์|เวช/i, 5],
 ];
+function workCard(w: Work, i: number): Raw {
+  const hit = (FIELD.find(([re]) => re.test(w.tag)) ?? FIELD.find(([re]) => re.test(w.t)))?.[1];
+  const art = WORKS[hit ?? i % WORKS.length];
+  const own = w.tag.split('·')[1]?.trim();
+  const field = hit !== undefined ? art.field : own;
+  return html`<li data-kind="${w.cat}"><img src="${art.src}" width="${art.w}" height="${art.h}" alt="${art.alt}" loading="lazy" decoding="async"><p class="works__r">${wM(w.m)}</p><h3>${wT(w.t)}</h3><p>${wD(w.d)}</p><p class="pinfo"><span>${kindName(w.cat)}</span>${field ? html`<span>${field}</span>` : ''}</p></li>`;
+}
+const sumL = copy(D.portfolio.stats.map((s) => s.l), SUMS);
 
 export async function renderPortfolio(): Promise<string> {
-  const c = await loadCtx();
+  const [c, all, cats] = await Promise.all([loadCtx(), getAllArticles('latest'), getCats()]);
   const pf = c.home.portfolio;
-  const all = portfolioWorks(c.home);
-  const industries = pf.stats.find((s) => /อุตสาหกรรม/.test(s.l))?.v ?? '';
-  const known = new Set(WORK_FILTERS.map((f) => f.key));
-  const extra = [...new Set(all.map((w) => w.cat).filter((k) => k && !known.has(k)))].map((k) => ({ key: k, label: k.charAt(0).toUpperCase() + k.slice(1) }));
-  const filters = [{ key: 'all', label: 'ทั้งหมด' }, ...WORK_FILTERS, ...extra]
-    .map((f) => ({ ...f, n: f.key === 'all' ? all.length : all.filter((w) => w.cat === f.key).length }))
-    .filter((f) => f.key === 'all' || f.n > 0)
+  const sig = (l: Work[]) => JSON.stringify(l.map((w) => [w.cat, w.tag, w.t, w.d, w.m]));
+  const works = sig(pf.allWork) === sig(D.portfolio.allWork) ? WORK_ORDER.map((i) => pf.allWork[i]) : pf.allWork;
+  const kinds = ['all', ...new Set([...Object.keys(KIND), ...works.map((w) => w.cat)])]
+    .map((k) => ({ k, n: k === 'all' ? works.length : works.filter((w) => w.cat === k).length }))
+    .filter((x) => x.n > 0)
     .map(
-      (f) =>
-        html`<button type="button" data-filter="${f.key}" aria-pressed="${f.key === 'all' ? 'true' : 'false'}">${f.label}<span class="count">${pad2(f.n)}</span></button>`,
+      ({ k, n }, i) =>
+        html`<button type="button" role="radio" aria-checked="${i === 0 ? 'true' : 'false'}" tabindex="${i === 0 ? '0' : '-1'}" data-kind="${k}">${k === 'all' ? 'ทั้งหมด' : kindName(k)} <i class="num">${n}</i></button>`,
     );
-  const main = html`
-${phero({
-  lines: [pf.title, pf.titleMuted],
-  lead: pf.subtitle,
-  caps: 'Portfolio',
-  meta: `${pad2(all.length)} projects${industries ? ` · ${industries} industries` : ''}`,
-  obj: 'hero-portfolio.webp',
-})}
-<section class="sec s-dark" aria-labelledby="pf-title">
-  <h2 class="sr-only" id="pf-title">ผลงานทั้งหมด</h2>
-  <div class="filters" role="group" aria-label="กรองผลงานตามประเภท" data-filter-for="works-all">${filters}</div>
-  <p class="sr-only" id="works-all-live" aria-live="polite"></p>
-  ${worksGrid(all, 'works-all')}
-  <div class="works-foot"><p class="illus-note">${ILLUS_NOTE}</p></div>
-</section>
-${proof(pf.stats, 'ผลงานในตัวเลข', 's-light', false)}
-`;
+  const read = PF_READ.map((s) => all.find((a) => a.slug === s)).filter((a) => a !== undefined);
   return renderPage({
     ctx: c,
     nav: 'portfolio',
     title: 'ผลงาน · PMN Digital',
     description: 'ผลงานระบบ ERP, CRM, ฐานข้อมูล และซอฟต์แวร์สั่งทำ พร้อมผลลัพธ์ที่วัดได้จริง — PMN Digital',
     canonical: '/portfolio',
-    bodyClass: 'page-portfolio',
-    footerCta: {
-      title: 'อยากให้ธุรกิจคุณเป็นผลงานชิ้นต่อไป?',
-      lead: 'เริ่มต้นด้วยการลงทะเบียนรับสิทธิพิเศษ แล้วเราจะติดต่อกลับเพื่อวางแผนร่วมกัน',
-      second: { href: '/contact', label: 'ติดต่อเรา' },
-    },
-    main,
+    bodyClass: 'p-work',
+    company: true,
+    main: fill(PORTFOLIO, {
+      portfolioH1: heading(pf, D.portfolio, F.portfolioH1),
+      portfolioLead: pick(pf.subtitle, D.portfolio.subtitle, F.portfolioLead),
+      kinds: html`<div class="seg seg--w" role="radiogroup" aria-label="ประเภทงาน">${kinds}</div>`,
+      works: html`<ul class="works">${works.map(workCard)}</ul>`,
+      wall: html`<ul class="wall">${logosOf(c.home).map((l) => logoTile(l))}</ul>`,
+      sums: html`<dl class="sums">${pf.stats.map((s) => html`<div><dt class="num">${s.v}</dt><dd>${sumL(s.l)}</dd></div>`)}</dl>`,
+      trio: trio((read.length === 3 ? read : all).slice(0, 3), cats),
+    }),
   });
 }
 
-/* The comparison table is design copy (no CMS field for it yet). */
-const COMPARE = raw(`<div class="table-scroll"><table class="compare">
-    <thead><tr><th scope="col"><span class="sr-only">ฟีเจอร์</span></th><th scope="col" class="en">Starter</th><th scope="col" class="en is-pro">Pro</th><th scope="col" class="en">Enterprise</th></tr></thead>
-    <tbody><tr><th scope="row">จำนวนโมดูล</th><td>1</td><td class="is-pro">สูงสุด 5</td><td>ไม่จำกัด</td></tr><tr><th scope="row">ออกแบบ UX เฉพาะ</th><td><span class="no" aria-hidden="true">—</span><span class="sr-only">ไม่มี</span></td><td class="is-pro"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span class="sr-only">มี</span></td><td><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span class="sr-only">มี</span></td></tr><tr><th scope="row">API &amp; Integration</th><td>พื้นฐาน</td><td class="is-pro"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span class="sr-only">มี</span></td><td>ขั้นสูง</td></tr><tr><th scope="row">รายงาน &amp; BI</th><td>พื้นฐาน</td><td class="is-pro"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span class="sr-only">มี</span></td><td>ขั้นสูง</td></tr><tr><th scope="row">ระยะดูแลฟรี</th><td>3 เดือน</td><td class="is-pro">6 เดือน</td><td>12 เดือน + SLA</td></tr><tr><th scope="row">Priority Support</th><td><span class="no" aria-hidden="true">—</span><span class="sr-only">ไม่มี</span></td><td class="is-pro"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span class="sr-only">มี</span></td><td>ทีมเฉพาะ</td></tr><tr><th scope="row">การติดตั้ง</th><td>Cloud</td><td class="is-pro">Cloud</td><td>Cloud / On-prem</td></tr></tbody>
-  </table></div>`);
+/* ---------------- pricing ---------------- */
+// the page answers this one in its own block ("รวมอยู่แล้ว / แจ้งแยกตามจริง")
+const INCLUDED_Q = D.faqs[3];
 
 export async function renderPricing(): Promise<string> {
   const c = await loadCtx();
   const pp = c.home.pricingPage;
-  const faqs = c.home.faqs.map(
-    (f) => html`<details><summary>${f.q}${ico('i-plus')}</summary><div class="faq__a"><p>${f.a}</p></div></details>`,
-  );
+  const faqs = c.home.faqs.filter((f) => f.q !== INCLUDED_Q.q || f.a !== INCLUDED_Q.a);
   const ld = c.home.faqs.length
     ? [
         {
@@ -153,75 +146,53 @@ export async function renderPricing(): Promise<string> {
         },
       ]
     : [];
-  const main = html`
-${phero({
-  lines: [pp.title, pp.titleMuted],
-  lead: pp.subtitle,
-  caps: 'Pricing',
-  meta: `${c.home.pricing.tiers.length} plans · ลด 20% เดือนนี้`,
-  obj: 'hero-pricing.webp',
-})}
-<section class="sec s-dark" aria-labelledby="plans-title">
-  <div class="sec-head"><h2 class="h2" id="plans-title" data-line>เลือกแพ็กเกจ</h2><div class="sec-head__aside">${discountSwitch('plans-page')}</div></div>
-  ${plans(c.home, 'plans-page', (custom) => (custom ? '/contact' : '/#register'), 'ราคาตามขอบเขตงาน')}
-</section>
-<section class="sec s-light" aria-labelledby="cmp-title">
-  <div class="sec-head"><h2 class="h2" id="cmp-title" data-line>เปรียบเทียบแพ็กเกจ</h2></div>
-  ${COMPARE}
-</section>
-${faqs.length ? html`<section class="sec s-dark" aria-labelledby="faq-title">
-  <div class="faq-grid"><h2 class="h2" id="faq-title" data-line>คำถามที่พบบ่อย</h2><div class="faq">${faqs}</div></div>
-</section>` : ''}
-`;
   return renderPage({
     ctx: c,
     nav: 'pricing',
     title: 'ราคา · PMN Digital',
     description: 'แพ็กเกจพัฒนาระบบที่โปร่งใสและยืดหยุ่นตามขนาดธุรกิจ พร้อมทีมดูแลหลังส่งมอบ — PMN Digital',
     canonical: '/pricing',
-    bodyClass: 'page-pricing',
+    bodyClass: 'p-price',
+    company: true,
     ld,
-    main,
+    main: fill(PRICING, {
+      pricingH1: heading(pp, D.pricingPage, F.pricingH1),
+      pricingLead: pick(pp.subtitle, D.pricingPage.subtitle, F.pricingLead),
+      plans: plans(c.home, (k) => `/contact?plan=${encodeURIComponent(k)}`),
+      faq: faqItems(faqs),
+    }),
   });
 }
+
+/* ---------------- contact ---------------- */
+const FORM = html`<form class="form" novalidate aria-labelledby="f-h" data-send="/api/public/leads" data-ok="ส่งข้อความเรียบร้อย ทีมงานจะติดต่อกลับภายใน 24 ชั่วโมง">${leadFields('CONTACT', 'contact-page')}<h2 id="f-h">ส่งข้อความถึงเรา</h2>
+  <p class="form__plan" hidden><span>แพ็กเกจที่เลือก <b></b></span><button type="button" aria-label="เอาแพ็กเกจที่เลือกออก">${ico('x')}</button><input type="hidden" name="plan"></p>
+  <label>ชื่อ-นามสกุล<input name="name" autocomplete="name" required maxlength="120" placeholder="ชื่อของคุณ"><span class="err">กรุณากรอกชื่อ</span></label>
+  <label>บริษัทหรือองค์กร (ไม่บังคับ)<input name="company" autocomplete="organization" maxlength="160" placeholder="ชื่อองค์กร"></label>
+  <label>อีเมล<input name="email" type="email" autocomplete="email" required maxlength="160" placeholder="name@company.co.th"><span class="err">กรุณากรอกอีเมลให้ถูกต้อง</span></label>
+  ${PHONE_FIELD}
+  <label>บริการที่สนใจ<select name="service"><option value="">ยังไม่แน่ใจ</option><option value="database">ระบบฐานข้อมูล</option><option value="erp">ระบบ ERP</option><option value="crm">ระบบ CRM</option><option value="custom">ซอฟต์แวร์สั่งทำ</option><option value="other">อื่น ๆ</option></select></label>
+  <label>รายละเอียดโครงการ (ไม่บังคับ)<textarea name="message" rows="4" maxlength="3900" placeholder="เล่าสิ่งที่อยากทำ หรือปัญหาที่เจอ"></textarea></label>
+  <button class="btn btn--main">ส่งข้อความ ${ico('arrow')}</button><p class="form__say" role="status"><span class="nb">เราเคารพความเป็นส่วนตัวของคุณ</span></p></form>`;
 
 export async function renderContact(): Promise<string> {
   const c = await loadCtx();
   const ct = c.home.contact;
-  const [user, domain] = c.email.split('@');
-  const phone = ct.phone && !/x{3}/i.test(ct.phone) ? ct.phone : '';
-  const main = html`
-${phero({
-  lines: [ct.title, ct.titleMuted],
-  lead: ct.subtitle,
-  caps: 'Contact',
-  meta: `ตอบกลับเฉลี่ยภายใน 24 ชม.`,
-  obj: 'hero-contact.webp',
-})}
-<section class="sec s-dark" aria-labelledby="send-title">
-  <div class="contact__grid">
-    ${contactForm()}
-    <div class="contact__info">
-      <div class="info"><span class="info__k caps">Email</span><a class="info__v" href="mailto:${c.email}" data-no-transition>${user}<span class="at">@</span>${domain}</a></div>
-      ${phone ? html`<div class="info"><span class="info__k caps">Phone</span><a class="info__v" href="tel:${phone.replace(/[^\d+]/g, '')}" data-no-transition>${phone}</a></div>` : ''}
-      <div class="info"><span class="info__k caps">Office</span><p class="info__v">${ct.office}</p><p class="info__sub">ทำงานออนไลน์ 100% — ประชุมผ่านวิดีโอคอลได้ทุกที่</p></div>
-      <div class="info"><span class="info__k caps">Hours</span><p class="info__v">จันทร์ – ศุกร์ ${ct.hoursWeekday}</p><p class="info__sub">เสาร์ – อาทิตย์ ${ct.hoursWeekend}</p><p class="info__sub status-dot">${ct.responseNote}</p></div>
-    </div>
-  </div>
-</section>
-`;
+  // "09:00–18:00" → "09:00-18:00" for the open-now line; anything the script cannot read falls back to office hours
+  const m = hoursOf(c).match(/(\d{1,2}:\d{2})\D+(\d{1,2}:\d{2})/);
   return renderPage({
     ctx: c,
     nav: 'contact',
     title: 'ติดต่อเรา · PMN Digital',
     description: 'คุยกับทีม PMN Digital ปรึกษาฟรี ไม่มีข้อผูกมัด ทีมงานติดต่อกลับภายใน 24 ชั่วโมง',
     canonical: '/contact',
-    bodyClass: 'page-contact',
-    footerCta: {
-      title: 'อยากได้สิทธิพิเศษสำหรับโปรเจกต์แรก?',
-      lead: 'ลงทะเบียนรับส่วนลด 20% และปรึกษาวางระบบฟรี 1 ชั่วโมง',
-      second: { href: '/pricing', label: 'ดูแพ็กเกจและราคา' },
-    },
-    main,
+    bodyClass: 'p-talk',
+    company: true,
+    main: fill(CONTACT, {
+      contactH1: heading(ct, D.contact, F.contactH1),
+      contactLead: pick(ct.subtitle, D.contact.subtitle, F.contactLead),
+      hours: m ? `${m[1]}-${m[2]}` : '09:00-18:00',
+      form: FORM,
+    }),
   });
 }

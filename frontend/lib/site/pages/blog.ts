@@ -1,43 +1,33 @@
-import { getPublicArticle, getRelatedArticles, isVideoUrl, youtubeId, type ArticleComment } from '@/lib/cms';
+import { getPublicArticle, isVideoUrl, youtubeId, type Article, type ArticleCategory, type ArticleComment } from '@/lib/cms';
 import { publicBackendFetch } from '@/lib/api-client';
 import { renderMarkdown, plainText } from '@/lib/md';
 import { sanitizeArticleHtml } from '@/lib/sanitize';
-import {
-  catOf,
-  coverMedia,
-  dateFull,
-  dateShort,
-  excerptOf,
-  getAllArticles,
-  getCats,
-  indexRow,
-  loadCtx,
-  num,
-  OTHER_CAT,
-  OTHER_FILTER_LABEL,
-  pad2,
-} from '../data';
+import { catOf, dateFull, dateShort, getAllArticles, getCats, isoDay, loadCtx, num, OTHER_CAT, teaser, readMins } from '../data';
+import { BLOG, LOST, NUDGE, PICS, READ_TOOLS } from '../design';
 import { html, raw, type Raw } from '../html';
-import { commentForm, phero } from '../sections';
-import { ARW, ico, renderPage, SITE } from '../shell';
+import { blogUrl, coverPic, HONEYPOT, info, trio } from '../sections';
+import { A, ico, renderPage, SITE } from '../shell';
+import { fill, headingOf, thai, thaiHtml, titleOf } from '../text';
+
+/* ---------------- /blog ---------------- */
+function postRow(a: Article, cats: ArticleCategory[]): Raw {
+  return html`<li data-cat="${catOf(a, cats).slug}" data-views="${a.viewCount}" data-date="${a.publishedAt ?? ''}"><a class="post" href="${blogUrl(a.slug)}"><span class="post__pic">${coverPic(a, 'small')}</span><span class="post__t"><h3>${titleOf(a)}</h3><span class="post__x">${thai(teaser(a, 150))}</span></span>${info(a, cats, html`<span class="v">อ่าน ${num(a.viewCount)} ครั้ง</span>`)}</a></li>`;
+}
 
 export async function renderBlogIndex(): Promise<string> {
   const [c, all, cats] = await Promise.all([loadCtx(), getAllArticles('latest'), getCats()]);
-  const feat = all.slice(0, 3).map(
-    (a) => html`<a class="feat__item" href="/blog/${encodeURIComponent(a.slug)}" data-cursor="อ่าน">
-  <div class="card__media" data-wipe>${coverMedia(a.coverImageUrl, a.title)}</div>
-  <h3>${a.title}</h3>
-  <p class="card__cat caps"><span>${catOf(a, cats).name}</span><span class="data">${dateShort(a.publishedAt)}</span></p>
-  <p>${excerptOf(a)}</p>
-</a>`,
-  );
-  const groups = [...cats.map((x) => ({ slug: x.slug, name: x.name })), { slug: OTHER_CAT.slug, name: OTHER_FILTER_LABEL }]
-    .map((g) => ({ ...g, n: all.filter((a) => catOf(a, cats).slug === g.slug).length }))
-    .filter((g) => g.n > 0);
-  const filters = [
-    html`<button type="button" data-cat-filter="all" aria-pressed="true">ทั้งหมด<span class="count">${all.length}</span></button>`,
-    ...groups.map((g) => html`<button type="button" data-cat-filter="${g.slug}" aria-pressed="false">${g.name}<span class="count">${g.n}</span></button>`),
-  ];
+  const [first, ...side] = all.slice(0, 4);
+  const groups = [
+    ...cats.map((x) => ({ slug: x.slug, name: x.name, n: all.filter((a) => catOf(a, cats).slug === x.slug).length })).sort((a, b) => b.n - a.n),
+    { slug: OTHER_CAT.slug, name: OTHER_CAT.name, n: all.filter((a) => catOf(a, cats) === OTHER_CAT).length },
+  ].filter((g) => g.n > 0);
+  const tabs = [{ slug: 'all', name: 'ทั้งหมด', n: all.length }, ...groups];
+  const fresh = first
+    ? html`<section class="fresh" aria-label="บทความล่าสุด"><div class="wrap fresh__g">
+ <a class="lead1" href="${blogUrl(first.slug)}"><span class="lead1__pic">${coverPic(first, 'big', true)}</span><h2>${titleOf(first)}</h2><span class="post__x">${thai(teaser(first, 190))}</span>${info(first, cats)}</a>
+ <ul class="side">${side.map((a) => html`<li><a href="${blogUrl(a.slug)}"><span class="side__pic">${coverPic(a, 'small', true)}</span><span><h3>${titleOf(a)}</h3>${info(a, cats)}</span></a></li>`)}</ul>
+</div></section>`
+    : html`<section class="fresh"><div class="wrap"><p class="lead">ยังไม่มีบทความ</p></div></section>`;
   const ld = {
     '@context': 'https://schema.org',
     '@type': 'Blog',
@@ -47,49 +37,30 @@ export async function renderBlogIndex(): Promise<string> {
     blogPost: all.slice(0, 12).map((a) => ({
       '@type': 'BlogPosting',
       headline: a.title,
-      url: `${SITE}/blog/${encodeURIComponent(a.slug)}`,
+      url: SITE + blogUrl(a.slug),
       datePublished: a.publishedAt || undefined,
     })),
   };
-  const main = html`
-${phero({
-  lines: ['บทความ & ความรู้'],
-  lead: 'อัปเดตแนวคิด เทคนิค และกรณีศึกษาด้านระบบฐานข้อมูล ERP, CRM และซอฟต์แวร์เฉพาะทาง',
-  caps: 'Articles',
-  meta: `( ${all.length} )${all[0] ? ` · อัปเดตล่าสุด ${dateFull(all[0].publishedAt)}` : ''}`,
-  obj: 'hero-blog.webp',
-})}
-${
-  all.length
-    ? html`<section class="sec s-dark" aria-labelledby="new-title">
-  <div class="sec-head"><h2 class="h2" id="new-title" data-line>มาใหม่ล่าสุด</h2></div>
-  <div class="feat">${feat}</div>
-</section>
-<section class="sec s-light" aria-labelledby="idx-title">
-  <div class="sec-head"><h2 class="h2" id="idx-title" data-line>ดัชนีบทความ<span class="count">( ${pad2(all.length)} )</span></h2></div>
-  <div class="index-tools">
-    <div class="filters" role="group" aria-label="กรองตามหมวดหมู่">${filters}</div>
-    <div class="filters" role="group" aria-label="เรียงลำดับ"><button type="button" data-sort="new" aria-pressed="true">ล่าสุด</button><span class="filters__sep" aria-hidden="true"></span><button type="button" data-sort="pop" aria-pressed="false">ยอดนิยม</button></div>
-  </div>
-  <p class="sr-only" id="index-live" aria-live="polite"></p>
-  <div class="index" data-index>${all.map((a) => indexRow(a, cats, true))}<p class="index__empty" hidden>ยังไม่มีบทความในหมวดนี้</p></div>
-</section>`
-    : html`<section class="sec s-light"><p class="mute">ยังไม่มีบทความ</p></section>`
-}
-`;
   return renderPage({
     ctx: c,
     nav: 'blog',
     title: 'บทความ · PMN Digital',
     description: 'บทความและความรู้ด้านระบบฐานข้อมูล ERP, CRM และซอฟต์แวร์ จาก PMN Digital',
     canonical: '/blog',
-    bodyClass: 'page-blog',
-    preview: true,
+    bodyClass: 'p-blog',
     ld: [ld],
-    main,
+    main: fill(BLOG, {
+      fresh,
+      seg: html`<div class="seg" role="radiogroup" aria-label="หมวด">${tabs.map(
+        (g, i) => html`<button type="button" role="radio" aria-checked="${i === 0 ? 'true' : 'false'}" tabindex="${i === 0 ? '0' : '-1'}" data-cat="${g.slug}">${g.name} <i class="num">${g.n}</i></button>`,
+      )}</div>
+  <label class="pick pick--cat"><span class="sr">หมวด</span><select name="cat">${tabs.map((g) => html`<option value="${g.slug}">${g.name} (${g.n})</option>`)}`,
+      posts: html`<ul class="posts">${all.map((a) => postRow(a, cats))}</ul>`,
+    }),
   });
 }
 
+/* ---------------- /blog/[slug] ---------------- */
 async function getComments(slug: string): Promise<ArticleComment[]> {
   try {
     const d = await publicBackendFetch<{ items: ArticleComment[] }>('/public/articles/' + encodeURIComponent(slug) + '/comments', {
@@ -101,33 +72,55 @@ async function getComments(slug: string): Promise<ArticleComment[]> {
   }
 }
 
-/** Section headings in the body join the line-reveal motion like the rest of the page. */
-const revealHeadings = (h: string) => h.replace(/<h([23])(?![^>]*data-line)(\s[^>]*)?>/gi, (_m, n, attrs = '') => `<h${n}${attrs} data-line>`);
+const unescapeUrl = (u: string) => u.replace(/&amp;/g, '&');
+
+/** Article HTML as the design sets it: numbered h2 anchors, hand-set heading breaks, light local copies of the pictures. */
+function prose(body: string): { html: string; toc: { id: string; h: string }[] } {
+  const toc: { id: string; h: string }[] = [];
+  let out = body.replace(/<img\b[^>]*>/gi, (tag) => {
+    const src = unescapeUrl(tag.match(/\bsrc="([^"]+)"/i)?.[1] ?? '');
+    const alt = tag.match(/\balt="([^"]*)"/i)?.[1] ?? '';
+    const local = PICS[src];
+    if (local && !local[0]) return ''; // known dead hot-link
+    if (local) return `<img src="${A}blog/img/${local[0]}" width="${local[1]}" height="${local[2]}" alt="${alt}" loading="lazy" decoding="async">`;
+    return tag.replace(/\s*\/?>$/, ' loading="lazy" decoding="async">');
+  });
+  // a picture alone in its paragraph (or bare between blocks) is a figure
+  out = out.replace(/<p[^>]*>\s*(<img\b[^>]*>)\s*<\/p>/gi, '<figure>$1</figure>').replace(/(^|<\/(?:p|h[1-6]|ul|ol|blockquote)>)\s*(<img\b[^>]*>)/gi, '$1<figure>$2</figure>');
+  out = out.replace(/<p[^>]*>(?:\s|&nbsp;|<br\s*\/?>)*<\/p>/gi, '');
+  return {
+    html: out
+      .split(/(<h2\b[^>]*>[\s\S]*?<\/h2>)/i)
+      .map((part) => {
+        const m = part.match(/^<h2\b[^>]*>([\s\S]*?)<\/h2>$/i);
+        if (!m) return thaiHtml(part);
+        const inner = m[1].replace(/<\/?(?:strong|b|span)\b[^>]*>/gi, '');
+        const id = `s${toc.length + 1}`;
+        const h = headingOf(inner);
+        toc.push({ id, h });
+        return `<h2 id="${id}">${h}</h2>`;
+      })
+      .join(''),
+    toc,
+  };
+}
+
+const commentForm = (slug: string) => html`<details><summary class="btn btn--white">${ico('chat')}เขียนความคิดเห็น</summary><form class="form" novalidate data-send="/api/public/articles/${encodeURIComponent(slug)}/comments" data-ok="ส่งความคิดเห็นแล้ว จะแสดงหลังผู้ดูแลอนุมัติ">${HONEYPOT}<label>ชื่อของคุณ<input name="authorName" autocomplete="name" required maxlength="80"><span class="err">กรุณากรอกชื่อ</span></label><label>อีเมล (ไม่บังคับ ไม่แสดงบนเว็บ)<input name="authorEmail" type="email" autocomplete="email" maxlength="160"><span class="err">กรุณากรอกอีเมลให้ถูกต้อง</span></label><label>ความคิดเห็น<textarea name="body" rows="4" required maxlength="2000"></textarea><span class="err">กรุณาพิมพ์ความคิดเห็น</span></label><button class="btn btn--main">ส่งความคิดเห็น</button><p class="form__say" role="status"></p></form></details>`;
 
 /** Null when the slug is unknown (the route answers 404). */
 export async function renderArticle(slug: string): Promise<string | null> {
-  const [c, art, cats, related, all, comments] = await Promise.all([
+  const [c, art, cats, all, comments] = await Promise.all([
     loadCtx(),
     getPublicArticle(slug),
     getCats(),
-    getRelatedArticles(slug, 3),
     getAllArticles('latest'),
     getComments(slug),
   ]);
   if (!art) return null;
-  const cat = catOf(art, cats);
-  const url = `${SITE}/blog/${encodeURIComponent(art.slug)}`;
-  const body = revealHeadings(art.bodyHtml ? sanitizeArticleHtml(art.bodyHtml) : renderMarkdown(art.bodyMarkdown));
+  const url = SITE + blogUrl(art.slug);
+  const { html: body, toc } = prose(art.bodyHtml ? sanitizeArticleHtml(art.bodyHtml) : renderMarkdown(art.bodyMarkdown));
   const yt = youtubeId(art.youtubeUrl);
   const desc = art.metaDesc || art.excerpt || plainText(art.bodyMarkdown || art.bodyHtml.replace(/<[^>]+>/g, ' '));
-  const share = {
-    line: `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(url)}`,
-    fb: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`,
-    x: `https://twitter.com/intent/tweet?url=${encodeURIComponent(url)}&text=${encodeURIComponent(art.title)}`,
-  };
-  // "next" = the next older article, wrapping to the newest at the end of the list
-  const at = all.findIndex((a) => a.slug === art.slug);
-  const next = all.length > 1 ? all[(at + 1) % all.length] : null;
   const absImg = (u?: string | null) => (!u ? undefined : u.startsWith('http') ? u : SITE + u);
   const ogImage = absImg(art.ogImageUrl || (isVideoUrl(art.coverImageUrl) ? null : art.coverImageUrl)) ?? null;
 
@@ -163,86 +156,59 @@ export async function renderArticle(slug: string): Promise<string | null> {
     });
   }
 
-  const takeaways: Raw | string = art.takeaways.length
-    ? html`<section class="takeaways" aria-labelledby="tk"><h2 id="tk">ประเด็นสำคัญ · Key takeaways</h2><ul>${art.takeaways.map((t) => html`<li>${ico('i-check')}<span>${t}</span></li>`)}</ul></section>`
+  const video = isVideoUrl(art.coverImageUrl);
+  const cover = art.coverImageUrl
+    ? html`<figure class="cover">${coverPic(art, 'big', true)}${
+        video ? html`<button type="button" class="cover__play" data-src="${art.coverImageUrl}#t=0.1">${ico('play')}<span>เล่นวิดีโอ</span></button>` : ''
+      }</figure>`
     : '';
-  const tags = art.tags.length ? html`<div class="tags">${art.tags.map((t) => html`<span class="tag">#${t}</span>`)}</div>` : '';
+  const player = yt
+    ? html`<div class="yt"><iframe src="https://www.youtube-nocookie.com/embed/${yt}?rel=0" title="${art.title}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>`
+    : '';
+  const contents = toc.length >= 3
+    ? html`<nav class="toc" aria-label="หัวข้อในบทความ"><h2>ในบทความนี้</h2><ol>${toc.map((t) => html`<li><a href="#${t.id}">${raw(t.h.replace(/<\/?(?!wbr)\w+[^>]*>/g, ''))}</a></li>`)}</ol></nav>`
+    : '';
+  const takeaways = art.takeaways.length
+    ? html`<aside class="keys" aria-label="ประเด็นสำคัญ"><p>ประเด็นสำคัญ</p><ul>${art.takeaways.map((t) => html`<li>${thai(t)}</li>`)}</ul></aside>`
+    : '';
   const faq = art.faq?.length
-    ? html`<section class="art-faq faq" aria-labelledby="afq"><h2 id="afq">คำถามที่พบบ่อย</h2>${art.faq.map(
-        (f) => html`<details><summary>${f.q}${ico('i-plus')}</summary><div class="faq__a"><p>${f.a}</p></div></details>`,
-      )}</section>`
+    ? html`<section class="qa faq"><h2>คำถามที่พบบ่อย</h2>${art.faq.map((f) => html`<details><summary><span>${thai(f.q)}</span>${ico('plus')}</summary><p>${thai(f.a)}</p></details>`)}</section>`
     : '';
-  const ytBlock = yt
-    ? html`<div class="art-yt"><div class="art-yt__frame"><iframe src="https://www.youtube-nocookie.com/embed/${yt}?rel=0" title="${art.title}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div></div>`
-    : '';
-  const commentList = comments.length
-    ? html`<ol class="comments__list">${comments.map(
-        (m) => html`<li class="comment"><p class="comment__who"><b>${m.authorName}</b><span>${dateShort(m.createdAt)}</span></p><p>${m.body}</p></li>`,
-      )}</ol>`
-    : html`<p class="comments__empty">ยังไม่มีความคิดเห็นที่แสดง — เป็นคนแรกที่ร่วมแสดงความคิดเห็น</p>`;
+  const said = comments.length
+    ? html`<ol class="said">${comments.map((m) => html`<li><p><b>${m.authorName}</b> <time datetime="${isoDay(m.createdAt)}">${dateShort(m.createdAt)}</time></p><p>${thai(m.body)}</p></li>`)}</ol>`
+    : html`<p><span class="nb">ยังไม่มีความคิดเห็น</span> <span class="nb">ข้อความจะแสดง</span><wbr><span class="nb">หลังผู้ดูแลอนุมัติ</span></p>`;
+  // "Read on": the articles published closest to this one, its own category first
+  const at = all.findIndex((a) => a.slug === art.slug);
+  const more = all
+    .map((a, i) => ({ a, far: Math.abs(i - at), other: a.categoryId === art.categoryId ? 0 : 1 }))
+    .filter((x) => x.a.slug !== art.slug)
+    .sort((x, y) => x.other - y.other || x.far - y.far)
+    .slice(0, 3)
+    .map((x) => x.a);
 
-  const main = html`
-<article class="s-light" aria-labelledby="art-title">
-  <header class="art-head">
-    <nav class="crumbs" aria-label="breadcrumb"><a class="ulink" href="/">หน้าแรก</a><span aria-hidden="true">/</span><a class="ulink" href="/blog">บทความ</a><span aria-hidden="true">/</span><span>${cat.name}</span></nav>
-    <h1 class="h1 art-head__title" id="art-title" data-line data-intro>${art.title}</h1>
-    <div class="art-meta" data-fade data-intro data-delay=".4">
-      <p class="art-meta__facts data"><span>PMN Digital</span>${art.publishedAt ? html`<span>${dateFull(art.publishedAt)}</span>` : ''}<span>${ico('i-clock')}อ่าน ${art.readingMins} นาที</span><span>${ico('i-eye')}${num(art.viewCount)} วิว</span></p>
-      <p class="share"><span>แชร์</span>
-        <a class="ulink" href="${share.line}" target="_blank" rel="noopener">LINE</a>
-        <a class="ulink" href="${share.fb}" target="_blank" rel="noopener">Facebook</a>
-        <a class="ulink" href="${share.x}" target="_blank" rel="noopener">X</a></p>
-    </div>
-  </header>
-  ${art.coverImageUrl ? html`<div class="art-cover"><div class="art-cover__frame" data-wipe>${coverMedia(art.coverImageUrl)}</div></div>` : ''}
-  ${ytBlock}
-  <div class="art-body">
-    <aside class="art-aside" aria-label="ความคืบหน้าการอ่าน"><div class="art-aside__sticky"><p class="caps mute">${cat.name}</p><div class="progress" data-progress><i></i></div><p class="data mute">อ่าน ${art.readingMins} นาที</p></div></aside>
-    <div class="art-main">
-      ${art.excerpt ? html`<p class="art-lead" data-line>${art.excerpt}</p>` : ''}
-      ${takeaways}
-      <div class="prose">${raw(body)}</div>
-      ${tags}
-      ${faq}
-      <div class="art-cta"><p>สนใจวางระบบให้ธุรกิจของคุณ?</p><a class="badge badge--fill" href="/contact">ปรึกษาทีม PMN Digital ฟรี ${ARW}</a></div>
-    </div>
-  </div>
-</article>
-<section class="sec s-light" aria-labelledby="cm-title" style="padding-top:2rem">
-  <div class="comments">
-    <div class="comments__head"><h2 class="h3" id="cm-title">ความคิดเห็น</h2><p class="mute small">ความคิดเห็นจะแสดงหลังผ่านการอนุมัติจากผู้ดูแลระบบ</p></div>
-    <div class="comments__body">
-      ${commentList}
-      ${commentForm(art.slug, art.title)}
-    </div>
-  </div>
-</section>
+  const main = html`<article>
+<header class="ptop ptop--art"><div class="wrap">
+ <p class="crumb"><a href="/blog">${ico('back')}บทความทั้งหมด</a></p>
+ <h1>${titleOf(art, 'h')}</h1>
+ <p class="pinfo num"><span>${catOf(art, cats).name}</span>${art.publishedAt ? html`<time datetime="${isoDay(art.publishedAt)}">${dateFull(art.publishedAt)}</time>` : ''}<span>อ่านประมาณ ${readMins(art)} นาที</span><span>อ่านแล้ว ${num(art.viewCount)} ครั้ง</span></p>
+</div></header>
+<div class="paper" id="paper"><div class="wrap">
+ ${cover}
+ <div class="read">
+  ${fill(READ_TOOLS, { url })}
+  <div class="prose">${contents}${art.excerpt ? html`<p class="prose__lead">${thai(art.excerpt)}</p>` : ''}${takeaways}${player}${raw(body)}</div>
+  ${faq}
+  ${raw(NUDGE)}
+  <section class="say" aria-labelledby="say-h"><h2 id="say-h">ความคิดเห็น</h2>${said}
+   ${commentForm(art.slug)}</section>
+ </div>
+</div></div></article>
 ${
-  related.length
-    ? html`<section class="sec s-dark" aria-labelledby="rel-title">
-  <div class="sec-head"><h2 class="h2" id="rel-title" data-line>บทความที่เกี่ยวข้อง</h2><div class="sec-head__aside"><a class="arrow-link ulink" href="/blog">บทความทั้งหมด ${ARW}</a></div></div>
-  <div class="index index--compact" data-index>${related.map((r) => indexRow(r, cats, false))}</div>
-</section>`
+  more.length
+    ? html`<section class="sec next" aria-labelledby="next-h"><div class="wrap"><div class="next__h"><h2 id="next-h">อ่านต่อ</h2><a class="link" href="/blog">บทความทั้งหมด ${ico('arrow')}</a></div>
+ ${trio(more, cats)}</div></section>`
     : ''
-}
-${
-  next
-    ? html`<a class="next s-light" href="/blog/${encodeURIComponent(next.slug)}" data-next>
-  <span class="next__title">${next.title}</span>
-  <span class="next__k caps"><span>บทความถัดไป · ${dateShort(next.publishedAt)}</span><span>เลื่อนต่อเพื่อไปต่อ หรือคลิก</span></span>
-  <span class="next__bar" aria-hidden="true"><i></i></span>
-</a>`
-    : ''
-}
-`;
-  // view counter: once per article per browser session (same contract as the old React page)
-  const tail = raw(`<script>
-(function(){try{var s=${JSON.stringify(art.slug).replace(/</g, '\\u003c')},k='pmn_viewed_'+s;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');
-var p=new URLSearchParams(location.search);
-fetch('/api/public/articles/'+encodeURIComponent(s)+'/view',{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,
-body:JSON.stringify({referrer:document.referrer||undefined,path:location.pathname,utmSource:p.get('utm_source')||undefined,utmMedium:p.get('utm_medium')||undefined,utmCampaign:p.get('utm_campaign')||undefined})}).catch(function(){});}catch(e){}})();
-</script>
-`);
+}`;
   return renderPage({
     ctx: c,
     nav: 'blog',
@@ -253,32 +219,22 @@ body:JSON.stringify({referrer:document.referrer||undefined,path:location.pathnam
     ogImage,
     noindex: art.noindex,
     ld,
-    bodyClass: 'page-article',
-    preview: true,
+    bodyClass: 'p-art',
+    bodyAttrs: html` data-view="${art.slug}"`,
     main,
-    tail,
   });
 }
 
+/* ---------------- 404 ---------------- */
 export async function renderNotFound(): Promise<string> {
-  const c = await loadCtx();
-  const main = html`
-${phero({
-  lines: ['ไม่พบหน้าที่คุณต้องการ'],
-  lead: 'ลิงก์อาจถูกย้ายหรือพิมพ์ผิด ลองกลับไปที่หน้าแรก หรือดูบทความทั้งหมดของเรา',
-  caps: '404',
-  meta: 'Page not found',
-  obj: 'hero-blog.webp',
-})}
-<section class="sec s-dark sec--tight"><div class="footer__btns"><a class="badge badge--fill" href="/">กลับหน้าแรก ${ARW}</a><a class="badge" href="/blog">บทความทั้งหมด ${ARW}</a></div></section>
-`;
+  const [c, all] = await Promise.all([loadCtx(), getAllArticles('latest')]);
   return renderPage({
     ctx: c,
     nav: null,
     title: 'ไม่พบหน้า · PMN Digital',
     description: 'ไม่พบหน้าที่คุณต้องการ',
     noindex: true,
-    bodyClass: 'page-404',
-    main,
+    bodyClass: 'p-404',
+    main: fill(LOST, { total: all.length }),
   });
 }

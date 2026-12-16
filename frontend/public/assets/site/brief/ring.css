@@ -1,0 +1,44 @@
+/* การ์ดติดต่อ 4 ใบวิ่งรอบตัวละคร
+   ตำแหน่งทั้งหมดคำนวณใน CSS จากมุมเดียว (--at) ring.js แค่หมุนมุมนั้น จึงเห็นการ์ดถูกที่ตั้งแต่ก่อนสคริปต์ทำงาน
+   เบราว์เซอร์ที่คิด sin() ไม่ได้ เห็นการ์ดเรียงแบบเดิม */
+.ring, .ring li { display: contents; }
+.ring__mini, .char__hit { display: none; }
+
+@supports (container-type: inline-size) and (width: calc(sin(45deg) * 1px)) {
+  .stage { container: stage / inline-size; }
+  .ringed { --foot: 58px; display: block; isolation: isolate; min-height: 0; height: 562px; padding: 0; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; }
+  .ringed.is-drag, .ringed.is-drag * { cursor: grabbing !important; }
+
+  /* 0 องศา = หน้าตัวละคร 90 = ขวา 180 = หลัง จอใหญ่พักที่ 4 มุม (เยื้อง 45 องศา) อ่านได้ครบและไม่บังตัวละคร */
+  .ring li { --w: clamp(238px, 31cqw, 352px); --off: -45deg; --bow: .6; --rx: calc(50cqw - var(--w) * .465 - 10px); --cy: 412px; --ry: 155px; --low: .86;
+    --a: calc(var(--i) * 90deg + var(--off) - var(--at, 0deg)); --c: cos(var(--a));
+    display: block; position: absolute; left: 50%; top: 0; width: var(--w); margin-left: calc(var(--w) / -2); z-index: calc(5 + var(--c) * 20);
+    transform: translate3d(calc(var(--rx) * sin(var(--a)) * (1 + var(--bow) * var(--c) * var(--c))), calc(var(--cy) - (1 - var(--c)) * var(--ry) - 50%), 0) scale(calc(var(--low) + (1 - var(--low)) * (1 + var(--c)) / 2)); }
+  .ringed.is-run li { will-change: transform; }
+  .ring .is-back .dept { -webkit-backdrop-filter: none; backdrop-filter: none; }   /* ข้างหลังเป็นพื้นเรียบ ไม่ต้องเบลอ เครื่องทำงานน้อยลง */
+  .ring a { -webkit-user-drag: none; -webkit-tap-highlight-color: transparent; }
+  .ring .dept__b { color: #2c3454; }
+
+  .ringed .char { position: absolute; inset: 0 0 auto; height: auto; bottom: calc(var(--foot) - 8px); margin: 0; z-index: 5; overflow: visible; pointer-events: none; }
+  .ringed :is(.char__img, .char canvas) { bottom: 0; height: 490px; }
+  .ringed .char__hit { display: block; position: absolute; left: 50%; bottom: 0; width: 190px; height: 460px; margin-left: -95px; pointer-events: auto; }
+  .ringed .stage__foot { z-index: 40; cursor: default; }
+
+  @container stage (max-width: 1000px) and (min-width: 601px) { .ring .dept__big { font-size: 1.24rem; } }
+  @container stage (max-width: 800px) and (min-width: 601px) { .ring .dept { padding: 15px 16px; } .ring .dept__big { font-size: 1.1rem; margin-top: 9px; } .ring .dept__b { font-size: .98rem; } }
+
+  /* จอมือถือ: ใบหน้าสุดเป็นการ์ดเต็ม อีก 3 ใบย่อเป็นไอคอนแอปพร้อมชื่อ วิ่งอ้อมไหล่และหลังหัว */
+  @container stage (max-width: 600px) {
+    .ring li { --w: min(100cqw - 20px, 360px); --off: 0deg; --bow: .25; --rx: min(50cqw - 47px, 190px); --cy: 388px; --ry: 170px; --k: clamp(0, (var(--c) - .58) / .34, 1); --lift: 34px;
+      transform: translate3d(calc(var(--rx) * sin(var(--a)) * (1 + var(--bow) * var(--c) * var(--c))), calc(var(--cy) - (1 - var(--c)) * var(--ry) - (1 - var(--c) * var(--c)) * var(--lift) - 50%), 0); pointer-events: none; }
+    .ring .dept { opacity: var(--k); transform: scale(calc(.5 + .5 * var(--k))); transition: none; }
+    .ring .is-front .dept { pointer-events: auto; } .ring .is-front .dept:active { transform: scale(.97); }
+    .ring__mini { position: absolute; left: 50%; top: 50%; display: grid; justify-items: center; gap: 5px; width: 92px; margin: -44px 0 0 -46px; padding: 4px 0; color: #0d1230; text-decoration: none; font-size: .95rem; font-weight: 500; line-height: 1.4; white-space: nowrap; pointer-events: auto;
+      opacity: clamp(0, (.82 - var(--c)) / .2, 1); transform: scale(calc(1 + .12 * min(var(--c), 0))); }
+    .is-front .ring__mini { pointer-events: none; } .ring__mini.d1 { --app: #22b455; }
+    .ring__mini .app { grid-area: auto; width: 58px; height: 58px; border-radius: 15px; } .ring__mini .app .ic { transform: scale(1.16); }
+    .ring__mini > span:last-child { opacity: clamp(0, min((var(--c) + .8) * 3, (.5 - var(--c)) * 4), 1); }   /* ชื่อใต้ไอคอนจางไปตอนอยู่หลังหัวและตอนผ่านหน้าเสื้อ */
+    .ringed { --foot: 66px; height: 516px; } .ringed :is(.char__img, .char canvas) { height: 400px; } .ringed .char__hit { width: 120px; height: 320px; margin-left: -60px; bottom: 70px; }
+  }
+  @container stage (max-width: 300px) { .ringed { height: 486px; } .ring li { --w: calc(100cqw - 14px); --cy: 360px; --ry: 157px; --rx: calc(50cqw - 42px); } .ringed :is(.char__img, .char canvas) { height: 368px; } }
+}
