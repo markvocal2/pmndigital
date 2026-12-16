@@ -98,7 +98,7 @@ X['FOOT'] = foot = one(foot, '© 2026 ', '© {{year}} ')
 assert clean(cut(home, '<footer class="foot', '</footer>')) == cut(foot, '<footer', '</footer>').replace('{{year}}', '2026')
 X['FLY'] = clean(grab(r'<span class="fly".*?</span>', home, 1)[0])
 NOTE = '<p class="askp__n"><span class="nb">ระบบแชตยังไม่เปิดให้บริการ</span></p>'
-X['FOOT'] = one(X['FOOT'], NOTE, '<p class="askp__n"><span class="nb">ตอบจากคำถามที่พบบ่อย</span> <span class="nb">เรื่องอื่นส่งถึงทีมงานได้</span></p>')
+X['FOOT'] = one(X['FOOT'], NOTE, '<p class="askp__n"><span class="nb">ตอบคำถามที่พบบ่อย</span> <span class="nb">และส่งเรื่องถึงฝ่ายขายได้</span></p>')
 X['FOOT'] = field(X['FOOT'], 'footDesc', r'<div class="foot__logo">.*?</div><p>(.*?)</p>')
 for p in PAGES + ['404']:  # every inner page shares the services shell
     assert cut(read(p + '.html').replace(' aria-current=page', ''), '<nav class="nav__links"', '</nav>').replace('"/', '"') == \
@@ -292,7 +292,7 @@ for d in ('img', 'video', 'fonts', 'brief', 'pages', 'blog/img'):
     shutil.copytree(SRC / d, OUT / d)
 for f in ('style.css', 'app.js', 'mascot.js', 'mascot-init.js'):
     shutil.copy(SRC / f, OUT / f)
-for f in ('live.css', 'live.js'):
+for f in ('live.css', 'live.js', 'chat.js'):
     shutil.copy(Path(__file__).parent / f, OUT / f)
 
 
@@ -322,7 +322,8 @@ patch('app.js',
        "const scr = $('.noc__scr'), tip = document.createElement('span'), day0 = ($('.upt')?.dataset.from || '').split('-').map(Number); tip.className = 'cn__tip num'; tip.setAttribute('aria-hidden', 'true'); scr?.append(tip);"),
       ("new Date(2026, 8, 18 + n)", "new Date(day0[0], day0[1] - 1, day0[2] + n)"),
       ("(low[n] || '100') + '%'", "(low[n] === '-' ? 'ไม่มีข้อมูล' : (low[n] || '100') + '%')"),
-      ("answer(t, team('ระบบแชตยังไม่เปิดให้บริการ', 'ข้อความนี้จึงไม่ถูกส่งออกไป'));", "answer(t, pmnAsk(t, team('หรือคุยกับทีมงานได้โดยตรง')));"),
+      (line('app.js', "const answer = (q, a)"), ''), (line('app.js', "const draw = () =>"), ''), (line('app.js', "left.forEach(t => row(t.q"), ''),
+      (line('app.js', "$('.askp__f').onsubmit"), "  pmnChat({ askp, ask, log, list, say, box, team, faq: left, still });\n"),
       (line('app.js', "const fm = $('.form'), say"), ''),
       ('  // ฟอร์ม: ยังไม่ส่งข้อมูล จึงบอกตรง ๆ และให้เบอร์ไว้ ไม่ใช้สีเขียวของ is-ok เพราะยังไม่ได้ส่ง\n', ''),
       (bar, "  // ท้องฟ้าตามเวลาของผู้ชม ตรวจทุกหนึ่งนาที หน้าที่เปิดค้างไว้จึงเปลี่ยนเองเมื่อถึงเวลา\n"
@@ -336,7 +337,8 @@ comment = line('pages/pages.js', "fm.onsubmit = e =>")
 patch('pages/pages.js',
       ("[['tel:', 'โทร', '062-949-2351'], ['facebook', 'ทักแชตที่', 'Facebook']]", "[['tel:', 'โทร'], ['facebook', 'ทักแชตที่', 'Facebook']]"),
       ("a = el('a', '', n); a.href", "a = el('a', '', n || f.textContent.trim()); a.href"),
-      ("answer(t, team('ระบบแชตยังไม่เปิดให้บริการ', 'ข้อความนี้จึงไม่ถูกส่งออกไป'));", "answer(t, pmnAsk(t, team('หรือคุยกับทีมงานได้โดยตรง')));"),
+      (line('pages/pages.js', "const answer = (q, a)"), ''), (line('pages/pages.js', "const row = (label, fn)"), ''), (line('pages/pages.js', "const draw = () => { list.textContent"), ''),
+      (line('pages/pages.js', "$('.askp__f').onsubmit"), "  pmnChat({ askp, ask, log, list, say, box, team, faq: left, still });\n"),
       (comment, comment[comment.rindex(' }'):] if comment.rstrip().endswith('}; }') else None),
       ("d = $('.say details'), fm = $('form', d);", "d = $('.say details');"), ("$('input', fm).focus()", "$('input', d).focus()"))
 sub = line('pages/company.js', "f.onsubmit = e =>")

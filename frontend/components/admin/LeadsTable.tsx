@@ -75,7 +75,7 @@ export function LeadsTable({ leads }: { leads: Lead[] }) {
                 <td className="px-4 py-3"><span className="rounded-full bg-white/10 px-2 py-0.5 text-xs">{l.type === 'REGISTER' ? 'ลงทะเบียน' : 'ติดต่อ'}</span></td>
                 <td className="px-4 py-3 max-w-xs">
                   {l.service && <div className="text-xs text-[#9FC0FF]">{l.service}</div>}
-                  {l.message && <div className="mt-0.5 text-xs text-slate-400">{l.message}</div>}
+                  {l.message && <div className="mt-0.5 whitespace-pre-line text-xs text-slate-400">{l.message}</div>}
                 </td>
                 <td className="px-4 py-3 text-xs text-slate-400">{new Date(l.createdAt).toLocaleString('th-TH')}</td>
                 <td className="px-4 py-3">

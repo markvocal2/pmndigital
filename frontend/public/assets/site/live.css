@@ -26,3 +26,10 @@
 .promos + .sec { padding-top: 0; }
 /* an article without a cover */
 .paper>.wrap>.read:first-child{padding-top:clamp(40px,5vw,72px)}
+/* chat: what is about to be sent to sales */
+.askp__log .sum{width:100%;max-width:100%;display:grid;gap:8px}
+.sum__r{display:grid;padding-top:8px;border-top:1px solid rgba(255,255,255,.14)}
+.sum small{font-size:.88rem;color:#b6c0da}
+.askp__log:not(:empty)~.askp__q:not(:empty){margin-top:2px}
+/* แยกเป็นกล่อง เบราว์เซอร์จะตัดคำรอบข้างถูก ("จัดการ|สต็อก" ไม่ใช่ "จัดกา|รสต็อก") */
+.askp__log p:not(.sum) .nb { display: inline-block; }

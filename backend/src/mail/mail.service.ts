@@ -147,10 +147,10 @@ export class MailService {
     cc?: string | string[],
   ): Promise<SendResult> {
     const typeLabel =
-      lead.type === 'REGISTER' ? 'ลงทะเบียนรับสิทธิพิเศษ' : 'ติดต่อสอบถาม';
+      lead.type === 'REGISTER' ? 'ลงทะเบียนรับสิทธิพิเศษ' : lead.source === 'chat' ? 'ความต้องการจากแชต' : 'ติดต่อสอบถาม';
     const row = (label: string, value?: string | null) =>
       value
-        ? `<tr><td style="padding:6px 12px 6px 0;color:#64748b;white-space:nowrap;vertical-align:top">${label}</td><td style="padding:6px 0;color:#0f172a">${escapeHtml(value)}</td></tr>`
+        ? `<tr><td style="padding:6px 12px 6px 0;color:#64748b;white-space:nowrap;vertical-align:top">${label}</td><td style="padding:6px 0;color:#0f172a;white-space:pre-line">${escapeHtml(value)}</td></tr>`
         : '';
     const html = `<div style="font-family:system-ui,'Segoe UI',sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#0f172a">
       <div style="display:inline-block;background:#eff6ff;color:#2563eb;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;margin-bottom:12px">${typeLabel}</div>

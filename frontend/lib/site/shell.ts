@@ -8,7 +8,7 @@ export const SITE = 'https://pmndigital.co';
 /** Where the design's files live (written by tools/site-design/build.py). */
 export const A = '/assets/site/';
 /** Bump when anything under public/assets changes (cache-busting query). */
-export const ASSET_V = '202612161';
+export const ASSET_V = '202612162';
 
 export type NavKey = 'home' | 'services' | 'portfolio' | 'pricing' | 'contact' | 'blog' | 'status' | null;
 
@@ -135,7 +135,7 @@ ${raw(head)}
 ${o.main}
 </main>${o.bodyClass === 'p-art' ? raw('<div class="bar" aria-hidden="true"><i></i></div>') : ''}
 ${home ? raw(foot.value.replace('<button class="ask"', `${FLY}\n<button class="ask"`)) : foot}
-${home ? '' : html`<template id="faq">${faqItems(ctx.home.faqs)}</template>\n`}<script src="${A}live.js"></script>
+${home ? '' : html`<template id="faq">${faqItems(ctx.home.faqs)}</template>\n`}<script src="${A}live.js"></script><script src="${A}chat.js"></script>
 ${home ? html`<script src="${A}app.js"></script>\n` : ''}${js.map((f) => html`<script type="module" src="${A + f}"></script>\n`)}</body>
 </html>
 `;

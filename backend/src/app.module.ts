@@ -13,6 +13,7 @@ import { MailModule } from './mail/mail.module';
 import { AiModule } from './ai/ai.module';
 import { McpModule } from './mcp/mcp.module';
 import { AutomationModule } from './automation/automation.module';
+import { ChatModule } from './chat/chat.module';
 
 @Module({
   imports: [
@@ -44,6 +45,7 @@ import { AutomationModule } from './automation/automation.module';
     AiModule,
     McpModule,
     AutomationModule,
+    ChatModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -1,4 +1,4 @@
-// ส่วนที่ต่อกับระบบจริงของทุกหน้า: ส่งฟอร์ม นับยอดอ่าน และส่งคำถามจากหน้าต่างถาม PMN ไปที่ฟอร์มติดต่อ   โหลดก่อนสคริปต์ของดีไซน์
+// ส่วนที่ต่อกับระบบจริงของทุกหน้า: ส่งฟอร์ม และนับยอดอ่าน   โหลดก่อนสคริปต์ของดีไซน์
 (() => {
   const nb = t => { const s = document.createElement('span'); s.className = 'nb'; s.textContent = t; return s; };
   const words = (el, ...parts) => el.replaceChildren(...parts.flatMap(p => [typeof p === 'string' ? nb(p) : p, ' ']));
@@ -27,12 +27,6 @@
       words(say, ...(x === 429 ? ['ส่งถี่เกินไป', 'รอสักครู่แล้วลองใหม่'] : x === 400 ? ['ส่งไม่สำเร็จ', 'ลองตรวจข้อมูลที่กรอกอีกครั้ง'] : ['ส่งไม่สำเร็จ', 'ข้อมูลยังไม่ถึงทีมงาน', 'ลองอีกครั้ง']), 'หรือโทร', tel);
     } finally { delete f.dataset.busy; btn.disabled = false; }
   });
-
-  /* ถาม PMN: คำถามที่พิมพ์เองส่งต่อถึงทีมงานผ่านฟอร์มติดต่อ */
-  window.pmnAsk = (text, team) => { const s = document.createElement('span'), a = document.createElement('a'); a.href = '/contact'; a.dataset.ask = text; a.textContent = 'ส่งคำถามนี้ถึงทีมงาน'; s.append(nb('เรื่องนี้ให้ทีมงานตอบ'), ' ', nb('จะได้คำตอบที่ตรงกว่า')); const r = document.createElement('span'); r.className = 'to'; r.append(a); s.append(r, ...team.childNodes); return s; };
-  const put = t => { const box = document.querySelector('.hello .form textarea'); if (!box) return false; box.value = t; box.closest('form').scrollIntoView({ block: 'center' }); box.closest('form').elements.name.focus({ preventScroll: true }); return true; };
-  document.addEventListener('click', e => { const a = e.target.closest?.('a[data-ask]'); if (!a) return; if (put(a.dataset.ask)) { e.preventDefault(); document.querySelector('.askp__x').click(); } else try { sessionStorage.setItem('pmn-ask', a.dataset.ask); } catch {} });
-  document.addEventListener('DOMContentLoaded', () => { try { const t = sessionStorage.getItem('pmn-ask'); if (t && put(t)) sessionStorage.removeItem('pmn-ask'); } catch {} });
 
   /* ลิงก์ของหน้าแรกเดิมที่แชร์ไปแล้ว หรืออยู่ในโปรโมชัน ยังพาไปส่วนเดียวกัน */
   const was = { register: 'join', pricing: 'price', articles: 'news' };

@@ -64,6 +64,6 @@ import { PromotionsAdminController } from './promotions.admin.controller';
     CouponsService,
     AdminGuard,
   ],
-  exports: [ArticlesService, LeadsService],
+  exports: [ArticlesService, LeadsService, CmsService],
 })
 export class CmsModule {}
