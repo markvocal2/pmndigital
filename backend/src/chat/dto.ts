@@ -3,8 +3,11 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsBoolean,
   IsIn,
+  IsOptional,
   IsString,
+  Matches,
   MaxLength,
   MinLength,
   ValidateNested,
@@ -22,4 +25,10 @@ export class ChatDto {
   @ValidateNested({ each: true })
   @Type(() => ChatTurnDto)
   messages: ChatTurnDto[];
+}
+
+/** `lang` is what the speech recognizer heard; absent when the visitor typed. */
+export class TalkDto extends ChatDto {
+  @IsOptional() @Matches(/^[a-z]{2}$/) lang?: string;
+  @IsOptional() @IsBoolean() heard?: boolean;
 }

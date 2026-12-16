@@ -4,12 +4,18 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { CmsService } from '../cms/cms.service';
+import { nextCut, replyEnded, replySoFar, stepSoFar } from './chat.stream';
 import {
   ANSWER_SCHEMA,
+  SPOKEN_SCHEMA,
+  asksForCall,
+  cleanReply,
+  mustCollect,
   parseAnswer,
   recent,
   siteFacts,
   systemPrompt,
+  usesCjk,
   withLanguage,
 } from './chat.prompt';
 import type { ChatAnswer, ChatTurn } from './chat.prompt';
@@ -94,10 +100,91 @@ export class ChatService {
       }
       throw new ServiceUnavailableException({ reason: 'unreadable' });
     } finally {
-      const next = this.waiting.shift();
-      if (next) next();
-      else this.running--;
+      this.free();
     }
+  }
+
+  /**
+   * The same answer, for the voice: `say` gets each finished piece of the reply while the rest is still being
+   * written. Nothing is said when the contact questions come next, or from the point where the reply claims
+   * that something was sent.
+   */
+  async replyAloud(
+    turns: ChatTurn[],
+    opt: { lang?: string; heard?: boolean },
+    say: (piece: string) => void,
+    signal: AbortSignal,
+  ): Promise<ChatAnswer> {
+    if (this.wake() === 'waking') await this.waking;
+    if (this.state() !== 'ready')
+      throw new ServiceUnavailableException({ reason: 'off' });
+    await this.slot();
+    const t = Date.now();
+    const cjk = usesCjk(turns);
+    let quiet = asksForCall(turns);
+    let said = 0;
+    let text = '';
+    let first = 0;
+    const speak = (to: number) => {
+      const piece = text.slice(said, to).trim();
+      said = to;
+      first ||= Date.now() - t;
+      if (piece) say(piece);
+    };
+    try {
+      const raw = await this.complete(
+        withLanguage(recent(turns), opt.lang, opt.heard),
+        ANSWER_MS,
+        500,
+        (soFar) => {
+          if (quiet) return;
+          if (stepSoFar(soFar) === 'yes') {
+            quiet = true;
+            return;
+          }
+          text = cleanReply(replySoFar(soFar), cjk);
+          for (let to = nextCut(text, said); to; to = nextCut(text, said)) {
+            if (mustCollect(text.slice(0, to), turns)) {
+              quiet = true;
+              return;
+            }
+            speak(to);
+          }
+          if (said < text.length && replyEnded(soFar)) {
+            if (mustCollect(text, turns)) quiet = true;
+            else speak(text.length);
+          }
+        },
+        signal,
+      );
+      const a = parseAnswer(raw, turns);
+      if (!a && !said)
+        throw new ServiceUnavailableException({ reason: 'unreadable' });
+      const whole = a?.reply ?? text;
+      if (
+        a?.step !== 'yes' &&
+        !quiet &&
+        whole.startsWith(text.slice(0, said))
+      ) {
+        text = whole;
+        speak(whole.length);
+      }
+      this.logger.log(
+        `spoken answer ${Date.now() - t} ms, first words ${first} ms, ${turns.length} turns, step ${a?.step ?? '-'}`,
+      );
+      return (
+        a ?? { need: '', service: 'ยังไม่แน่ใจ', step: 'talk', reply: text }
+      );
+    } finally {
+      this.free();
+    }
+  }
+
+  /** The one who finishes hands its place over. */
+  private free(): void {
+    const next = this.waiting.shift();
+    if (next) next();
+    else this.running--;
   }
 
   private async slot(): Promise<void> {
@@ -107,7 +194,6 @@ export class ChatService {
     }
     if (this.waiting.length >= MAX_WAITING)
       throw new ServiceUnavailableException({ reason: 'busy' });
-    // the one who finishes hands its place over
     await new Promise<void>((go) => this.waiting.push(go));
   }
 
@@ -115,6 +201,8 @@ export class ChatService {
     turns: ChatTurn[],
     ms: number,
     maxTokens: number,
+    onText?: (soFar: string) => void,
+    signal?: AbortSignal,
   ): Promise<string> {
     try {
       const res = await fetch(`${this.url}/chat/completions`, {
@@ -127,6 +215,7 @@ export class ChatService {
           model: process.env.CHAT_LLM_MODEL || 'qwen4-35b-a3b-uncensored',
           temperature: 0.2,
           max_tokens: maxTokens,
+          stream: !!onText,
           messages: [
             { role: 'system', content: await this.system() },
             ...turns,
@@ -136,19 +225,32 @@ export class ChatService {
             json_schema: {
               name: 'answer',
               strict: true,
-              schema: ANSWER_SCHEMA,
+              schema: onText ? SPOKEN_SCHEMA : ANSWER_SCHEMA,
             },
           },
         }),
-        signal: AbortSignal.timeout(ms),
+        signal: signal
+          ? AbortSignal.any([signal, AbortSignal.timeout(ms)])
+          : AbortSignal.timeout(ms),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (onText) {
+        let raw = '';
+        for await (const d of events(res)) {
+          raw += d.choices?.[0]?.delta?.content ?? '';
+          onText(raw);
+        }
+        this.lastOk = Date.now();
+        return raw;
+      }
       const body = (await res.json()) as {
         choices?: { message?: { content?: string } }[];
       };
       this.lastOk = Date.now();
       return body.choices?.[0]?.message?.content ?? '';
     } catch (e) {
+      // the visitor spoke again or left: nothing is wrong with the server
+      if (signal?.aborted) throw e;
       this.lastOk = 0;
       this.pausedUntil = Date.now() + PAUSE_MS;
       this.logger.warn(
@@ -174,5 +276,25 @@ export class ChatService {
     );
     this.prompt = { text, at: Date.now() };
     return text;
+  }
+}
+
+interface Delta {
+  choices?: { delta?: { content?: string } }[];
+}
+
+/** The data lines of a streamed completion. */
+async function* events(res: Response): AsyncGenerator<Delta> {
+  const dec = new TextDecoder();
+  let buf = '';
+  for await (const part of res.body as unknown as AsyncIterable<Uint8Array>) {
+    buf += dec.decode(part, { stream: true });
+    const lines = buf.split('\n');
+    buf = lines.pop() ?? '';
+    for (const l of lines) {
+      const d = l.replace(/^data:\s*/, '').trim();
+      if (d && d !== '[DONE]' && l.startsWith('data:'))
+        yield JSON.parse(d) as Delta;
+    }
   }
 }

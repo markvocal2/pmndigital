@@ -39,6 +39,18 @@ export const ANSWER_SCHEMA = {
   additionalProperties: false,
 };
 
+/** For the voice: the reply comes before the summary, so that speaking can start early. */
+export const SPOKEN_SCHEMA = {
+  ...ANSWER_SCHEMA,
+  properties: {
+    step: ANSWER_SCHEMA.properties.step,
+    reply: ANSWER_SCHEMA.properties.reply,
+    service: ANSWER_SCHEMA.properties.service,
+    need: ANSWER_SCHEMA.properties.need,
+  },
+  required: ['step', 'reply', 'service', 'need'],
+};
+
 type Any = Record<string, any>;
 const text = (v: unknown): string =>
   String(v ?? '')
@@ -168,23 +180,49 @@ export function recent(turns: ChatTurn[], max = 16): ChatTurn[] {
   return t;
 }
 
-/** The instructions are in Thai, so a visitor who writes another language needs a reminder next to the question. */
-export function withLanguage(turns: ChatTurn[]): ChatTurn[] {
+const CJK =
+  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
+/** Two words of any script, or one run of a script that is written without spaces or is not Latin. */
+const FOREIGN =
+  /\p{L}{2,}[^\p{L}]+\p{L}{2,}|(?![\p{Script=Latin}\p{Script=Thai}])\p{L}{2,}/u;
+const languageName = new Intl.DisplayNames(['en'], { type: 'language' });
+
+const SPOKEN = `(คุยกันด้วยเสียง: reply จะถูกอ่านออกเสียงทันที ให้ตอบเหมือนคนคุยโทรศัพท์ หนึ่งถึงสองประโยคสั้น ไม่เกิน 35 คำ ใช้คำพูดธรรมดา ไม่อ่านลิงก์หรืออีเมล ถ้าถามราคาให้บอกเฉพาะที่ถาม ข้อความของลูกค้ามาจากการถอดเสียง อาจสะกดเพี้ยน ให้เข้าใจตามบริบทของงาน ถ้าจับความไม่ได้จริง ๆ ให้ขอให้พูดอีกครั้ง)`;
+
+/**
+ * The instructions are in Thai, so a visitor who uses another language needs a reminder next to the question.
+ * `lang` is known for speech. Notes go at the end: the long instructions stay cached on the server.
+ */
+export function withLanguage(
+  turns: ChatTurn[],
+  lang?: string,
+  spoken = false,
+): ChatTurn[] {
   const last = turns[turns.length - 1];
-  if (
-    !last ||
-    /[\u0E00-\u0E7F]/.test(last.content) ||
-    !/\p{L}{2,}[^\p{L}]+\p{L}{2,}/u.test(last.content)
+  if (!last) return turns;
+  const notes: string[] = [];
+  if (spoken) notes.push(SPOKEN);
+  if (lang && lang !== 'th')
+    notes.push(
+      `(Write "reply" in ${languageName.of(lang) ?? lang}, not in Thai.)`,
+    );
+  else if (
+    !lang &&
+    !/[\u0E00-\u0E7F]/.test(last.content) &&
+    FOREIGN.test(last.content)
   )
-    return turns;
-  return [
-    ...turns.slice(0, -1),
-    {
-      ...last,
-      content: `${last.content}\n\n(Write "reply" in the language of this message, not in Thai.)`,
-    },
-  ];
+    notes.push('(Write "reply" in the language of this message, not in Thai.)');
+  return notes.length
+    ? [
+        ...turns.slice(0, -1),
+        { ...last, content: [last.content, ...notes].join('\n\n') },
+      ]
+    : turns;
 }
+
+/** Chinese, Japanese and Korean stay in a reply only for a visitor who uses them. */
+export const usesCjk = (turns: ChatTurn[]): boolean =>
+  CJK.test(turns[turns.length - 1]?.content ?? '');
 
 /** The model's text as an answer, or null when it is not usable. */
 export function parseAnswer(
@@ -199,7 +237,7 @@ export function parseAnswer(
   } catch {
     return null;
   }
-  const reply = cleanReply(String(o.reply ?? ''));
+  const reply = cleanReply(String(o.reply ?? ''), usesCjk(turns));
   if (!reply) return null;
   return {
     need: text(o.need).slice(0, 900),
@@ -218,7 +256,7 @@ export function parseAnswer(
 }
 
 const ASKS_SALES =
-  /ติดต่อ(?:(?!ค่ะ|นะคะ|ครับ)[^?\n]){0,60}(?:ไหม|มั้ย|หรือไม่|หรือเปล่า)|(?:contact|call|reach out to|get in touch with) you[^.?\n]{0,60}\?/i;
+  /ติดต่อ(?:(?!ค่ะ|นะคะ|ครับ)[^?\n]){0,60}(?:ไหม|มั้ย|หรือไม่|หรือเปล่า)|(?:contact|call|reach out to|get in touch with) you[^.?\n]{0,60}\?|like (?:our|the|a) (?:sales )?(?:team|person) to [^.?\n]{0,80}\?/i;
 
 const WANTS_CALL =
   /ให้(?:ฝ่ายขาย|เซลส?์?|ทีมงาน|ทีม|พนักงาน|เจ้าหน้าที่|คน|ช่วย|\s)*(?:โทร|ติดต่อ)(?!.{0,12}ลูกค้า)|(?:โทร|ติดต่อ)กลับ(?:ผม|ฉัน|หนู|เรา|หน่อย|ด้วย|ได้เลย|มา)|\b(?:call|contact) me\b/i;
@@ -230,14 +268,19 @@ const CONDITION =
   /ถ้า|หาก|เมื่อ|หลังจาก|ลงทะเบียน|กรอก|\b(?:if|once|when|after)\b/i;
 const REALLY_SENT = /ส่งเรื่องให้ฝ่ายขายแล้ว|Sent to our sales team/;
 
+/** The visitor's own words are enough: the reply does not matter, the contact questions come next. */
+export function asksForCall(turns: ChatTurn[]): boolean {
+  const asked = turns[turns.length - 1]?.content ?? '';
+  return WANTS_CALL.test(asked) && !NOT_NOW.test(asked);
+}
+
 /**
  * Never left to the model: a visitor who asks for a call gets the contact questions, and a reply that
  * claims the details were saved or sent, while nothing was, becomes those questions too. Otherwise the
  * visitor would wait for a call that nobody knows about.
  */
 export function mustCollect(reply: string, turns: ChatTurn[]): boolean {
-  const asked = turns[turns.length - 1]?.content ?? '';
-  if (WANTS_CALL.test(asked) && !NOT_NOW.test(asked)) return true;
+  if (asksForCall(turns)) return true;
   return (
     CLAIMS_DONE.test(reply) &&
     !CONDITION.test(reply) &&
@@ -256,7 +299,11 @@ export function settle(
   step: ChatStep,
   reply: string,
 ): { step: ChatStep; reply: string } {
-  const asks = ASKS_SALES.test(reply);
+  // in other languages the question cannot be recognized by its words: an offer that ends in a question counts
+  const other = !/[\u0E00-\u0E7F]|\b(?:the|you|we|is|our)\b/i.test(reply);
+  const asks =
+    ASKS_SALES.test(reply) ||
+    (step === 'offer' && other && /[?？؟]\s*$/.test(reply));
   if (step === 'talk' && asks) return { step: 'offer', reply };
   if (step === 'offer' && !asks) {
     const q = /[\u0E00-\u0E7F]/.test(reply)
@@ -268,17 +315,14 @@ export function settle(
 }
 
 /** The bubble shows plain text: no markdown, no emoji, no stray Chinese/Japanese/Korean characters. */
-export function cleanReply(s: string): string {
+export function cleanReply(s: string, cjk = false): string {
   return s
     .replace(/\*\*|__|`+/g, '')
     .replace(/\s+[—–]\s+/g, ' ')
     .replace(/(^|\s)5{3,}\+?(?=\s|$)/g, '$1')
     .replace(/^\s*(?:#+|[-*•])\s+/gm, '')
     .replace(/[\p{Extended_Pictographic}\u{FE0F}]/gu, '')
-    .replace(
-      /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]+/gu,
-      '',
-    )
+    .replace(cjk ? /(?!)/u : new RegExp(`${CJK.source}+`, 'gu'), '')
     .replace(/[\s{}[\]"\\]+$/, '')
     .replace(/[ \t]+/g, ' ')
     .replace(/\s*\n\s*/g, '\n')

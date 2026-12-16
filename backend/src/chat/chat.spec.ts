@@ -1,12 +1,15 @@
 import {
+  asksForCall,
   cleanReply,
   mustCollect,
   parseAnswer,
   recent,
   settle,
   siteFacts,
+  usesCjk,
   withLanguage,
 } from './chat.prompt';
+import { nextCut, replyEnded, replySoFar, stepSoFar } from './chat.stream';
 import { ChatService } from './chat.service';
 import { RateLimit } from './rate-limit';
 
@@ -240,4 +243,66 @@ describe('ChatService', () => {
     expect(f).toHaveBeenCalledTimes(1);
     expect(s.wake()).toBe('ready');
   });
+});
+
+describe('a reply that is still being written', () => {
+  it('reads what is there', () => {
+    const raw = '{"step":"offer","reply":"สวัสดีค่ะ \\"PMN\\" ทำ';
+    expect(stepSoFar('{"step":"of')).toBe('');
+    expect(stepSoFar(raw)).toBe('offer');
+    expect(replySoFar('{"step":"talk","rep')).toBe('');
+    expect(replySoFar(raw)).toBe('สวัสดีค่ะ "PMN" ทำ');
+    expect(replySoFar('{"reply":"ก\\u0e0')).toBe('ก');
+    expect(replyEnded(raw)).toBe(false);
+    expect(replyEnded(raw + '","service":"')).toBe(true);
+  });
+
+  it('cuts where a speaker would pause', () => {
+    const cuts = (t: string) => {
+      const out: string[] = [];
+      for (let at = 0, to = nextCut(t, 0); to; at = to, to = nextCut(t, at))
+        out.push(t.slice(at, to).trim());
+      return out;
+    };
+    expect(
+      cuts('เข้าใจค่ะ ตอนนี้ใช้โปรแกรมอะไรจัดการสต็อกอยู่คะ มีกี่สาขา'),
+    ).toEqual(['เข้าใจค่ะ', 'ตอนนี้ใช้โปรแกรมอะไรจัดการสต็อกอยู่คะ']);
+    expect(cuts('Yes, we do! How many rooms do you have? Tell')).toEqual([
+      'Yes, we do!',
+      'How many rooms do you have?',
+    ]);
+    expect(cuts('可以的，我们做ERP系统。请问')).toEqual([
+      '可以的，我们做ERP系统。',
+    ]);
+    // a price is never split
+    expect(
+      cuts('ราคาเริ่มต้นของแพ็กเกจเล็กที่สุดคือ 28,000 บาทสำหรับระบบเดียว'),
+    ).toEqual([]);
+  });
+});
+
+it('adds the language and the spoken style next to the last message only', () => {
+  const turns = [
+    { role: 'user' as const, content: 'สวัสดี' },
+    { role: 'user' as const, content: 'How much?' },
+  ];
+  const r = withLanguage(turns, 'en', true);
+  expect(r[0]).toBe(turns[0]);
+  expect(r[1].content).toMatch(/^How much\?[\s\S]*เสียง[\s\S]*English/);
+  expect(withLanguage([turns[0]], 'th')).toEqual([turns[0]]);
+});
+
+it('keeps Chinese and Japanese only for a visitor who uses them', () => {
+  expect(usesCjk([{ role: 'user', content: '你好' }])).toBe(true);
+  expect(usesCjk([{ role: 'user', content: 'สวัสดี' }])).toBe(false);
+  expect(cleanReply('はい、作れますよ。', true)).toBe('はい、作れますよ。');
+});
+
+it('hears a request to be called', () => {
+  expect(
+    asksForCall([{ role: 'user', content: 'ให้ฝ่ายขายโทรกลับมาหน่อยค่ะ' }]),
+  ).toBe(true);
+  expect(asksForCall([{ role: 'user', content: 'ราคาเท่าไหร่คะ' }])).toBe(
+    false,
+  );
 });

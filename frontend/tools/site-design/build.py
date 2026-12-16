@@ -292,8 +292,9 @@ for d in ('img', 'video', 'fonts', 'brief', 'pages', 'blog/img'):
     shutil.copytree(SRC / d, OUT / d)
 for f in ('style.css', 'app.js', 'mascot.js', 'mascot-init.js'):
     shutil.copy(SRC / f, OUT / f)
-for f in ('live.css', 'live.js', 'chat.js'):
+for f in ('live.css', 'live.js', 'chat.js', 'voice.js'):
     shutil.copy(Path(__file__).parent / f, OUT / f)
+shutil.copytree(Path(__file__).parent / 'voice', OUT / 'voice')      # ประโยคคงที่ของผู้ช่วย อัดไว้ล่วงหน้า
 
 
 def patch(f, *pairs):
