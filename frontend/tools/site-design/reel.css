@@ -1,0 +1,49 @@
+/* หน้าแรก: เรื่องเล่าของ PMN ที่เดินตามการเลื่อนหน้า (GSAP ScrollTrigger) ต่อจากส่วนแรก
+   เป็นส่วนเสริมของเว็บนี้ ยกมาจากเว็บรุ่นก่อน ไม่ได้มาจากไฟล์ดีไซน์ คู่กับ reel.js
+   ค่าตั้งต้นคือแบบนิ่ง (ไม่มี JS หรือโหลด GSAP ไม่ได้): วิดีโอ 16:9 เล่นในกรอบ คำบรรยายอยู่ข้างใต้
+   reel.js ใส่ .is-scrub เมื่อเลื่อนขับภาพได้ แล้วภาพจึงเต็มจอค้างอยู่ตลอดช่วงเลื่อน */
+.reel-sec { --rpad: max(var(--pad), calc((100% - 1200px) / 2 + var(--pad))); background: var(--night); padding-top: clamp(40px, 6vw, 80px); }
+.reel-sec__track { position: relative; }
+.reel-sec__sticky { position: relative; padding: 0 var(--rpad) clamp(56px, 7vw, 96px); }
+.reel { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 20px; background: linear-gradient(#043a80, #1e66a8); }
+.reel video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.reel-sec__caption { display: grid; gap: 14px; max-width: 24rem; margin-top: 24px; position: relative; z-index: 2; }
+.reel-sec__caption p { color: var(--ink-2); line-height: 1.6; }
+.reel__meter { display: grid; gap: 4px; padding-top: 14px; border-top: 1px solid var(--line); }
+.reel__label { font-size: .84rem; font-weight: 500; letter-spacing: .04em; color: var(--ink-3); }
+.reel__n { font: 500 clamp(2.4rem, 1.5rem + 2.6vw, 4.2rem)/1 "General Sans", system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #fff; }
+.reel__stamp { display: none; }
+
+/* ตัวเลขหมุนทีละหลัก */
+.reel__n .odo__vis { display: inline-flex; align-items: baseline; white-space: nowrap; }
+.reel__n .odo__col { display: inline-block; height: 1.1em; line-height: 1.1em; overflow: hidden; vertical-align: bottom; position: relative; }
+.reel__n .odo__strip { display: flex; flex-direction: column; }
+.reel__n .odo__strip span { display: block; height: 1.1em; text-align: center; }
+
+/* เลื่อนขับภาพ: ภาพอยู่เต็มพื้นหลัง เริ่มในกรอบเอียง 14° ตามโลโก้ แล้วเปิดออกจนเต็มจอ */
+.reel-sec.is-scrub { padding-top: 0; }
+.reel-sec.is-scrub .reel-sec__track { height: 520vh; }
+.reel-sec.is-scrub .reel-sec__sticky { position: sticky; top: 0; height: 100vh; height: 100svh; padding: 88px var(--rpad) 28px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; align-items: end; overflow: hidden; overflow: clip; }
+.reel-sec.is-scrub .reel { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; }
+.reel-sec.is-scrub .reel video { inset: auto; max-width: none; }
+.reel-sec.is-scrub .reel-sec__caption { grid-column: 10 / 13; margin: 0; align-content: end; }
+/* ภาพนิ่งทีละเฟรมวาดลงบนผืนผ้าใบที่วางทับวิดีโอพอดี (ดู reel.js) */
+.reel__seq { position: absolute; display: block; max-width: none; pointer-events: none; }
+/* มือถือแนวตั้ง: ภาพฉบับ 9:16 เต็มจอ ไล่เงาด้านล่างให้อ่านคำบรรยายได้ ส่วนจอแคบที่ใช้ภาพแนวนอนจะเป็นแถบ ขอบบนล่างจางเข้าพื้น */
+.reel.is-tall::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 42%; z-index: 1; pointer-events: none; background: linear-gradient(to top, rgba(0, 0, 0, .72), rgba(0, 0, 0, 0)); }
+.reel-sec.is-scrub .reel.is-band video, .reel-sec.is-scrub .reel.is-band .reel__seq { -webkit-mask-image: linear-gradient(transparent, #000 16%, #000 84%, transparent); mask-image: linear-gradient(transparent, #000 16%, #000 84%, transparent); }
+
+/* ตรายาง PMN ประทับลงบนภาพตอนคำสั่งซื้อไปถึงคลังสินค้า */
+.reel-sec.is-scrub .reel__stamp { display: block; position: absolute; left: 50%; top: 15%; width: clamp(8rem, 19vw, 18rem); margin-left: calc(clamp(8rem, 19vw, 18rem) / -2); z-index: 2; pointer-events: none; }
+.reel__stamp-tool { position: absolute; left: 30%; bottom: 52%; width: 40%; height: auto; z-index: 1; filter: drop-shadow(0 1rem 1.2rem rgba(0, 0, 40, .35)); }
+.reel__stamp-print { display: grid; justify-items: center; gap: .55em; color: #fff; filter: drop-shadow(0 .25rem .9rem rgba(0, 10, 70, .45)); }
+.reel__stamp-ink { position: relative; width: 100%; aspect-ratio: 1956 / 968; }
+.reel__stamp-ink svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.reel__stamp-label { font-size: clamp(.78rem, 1vw, .95rem); font-weight: 600; letter-spacing: .06em; }
+
+@media (max-width: 991px) {
+  .reel-sec.is-scrub .reel-sec__track { height: 420vh; }
+  .reel-sec.is-scrub .reel-sec__sticky { display: block; padding: 84px var(--pad) 96px; }
+  .reel-sec.is-scrub .reel-sec__caption { position: absolute; left: var(--pad); right: var(--pad); bottom: 96px; max-width: none; }
+  .reel-sec.is-scrub .reel__stamp { top: 64%; width: clamp(7rem, 38vw, 15rem); margin-left: calc(clamp(7rem, 38vw, 15rem) / -2); }
+}

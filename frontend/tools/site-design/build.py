@@ -145,6 +145,8 @@ X['perks'] = grab(r'</svg><span>(.*?)</span></li>', b, 4)
 t, b = slot(t, 'joinForm', '<form class="form"', '</form>')
 t = one(t, '<b class="num">80</b>', '<b class="num">{{orgs}}</b>')
 t = one(t, '<section class="sec sec--black" id="price">', '{{promos}}<section class="sec sec--black" id="price">')
+# the scroll-driven PMN story (reel.js, this site's own) follows the hero
+t = one(t, '<section class="clients">', '{{reel}}<section class="clients">')
 t = field(t, 'heroSr', r'<span class="sr">([^<]+)</span><span aria-hidden="true"><span class="row">')
 t = field(t, 'heroT1', r'<span class="row">(.*?)<span class="face">')
 t = field(t, 'heroWord', r'<span class="rot"><span>(.*?)</span>')
@@ -292,7 +294,7 @@ for d in ('img', 'video', 'fonts', 'brief', 'pages', 'blog/img'):
     shutil.copytree(SRC / d, OUT / d)
 for f in ('style.css', 'app.js', 'mascot.js', 'mascot-init.js'):
     shutil.copy(SRC / f, OUT / f)
-for f in ('live.css', 'live.js', 'chat.js', 'voice.js'):
+for f in ('live.css', 'live.js', 'chat.js', 'voice.js', 'reel.css', 'reel.js'):
     shutil.copy(Path(__file__).parent / f, OUT / f)
 shutil.copytree(Path(__file__).parent / 'voice', OUT / 'voice')      # ประโยคคงที่ของผู้ช่วย อัดไว้ล่วงหน้า
 

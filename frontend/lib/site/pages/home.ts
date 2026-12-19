@@ -3,6 +3,7 @@ import { defaultHomeContent, type HomeData } from '@/lib/home-content';
 import { getAllArticles, loadCtx, num, statStr, dateShort, type SiteCtx } from '../data';
 import { care as CARE, F, HOME, perks as PERKS, quotes as QUOTES, stepAlt, steps as STEPS, svcTabs as TABS } from '../design';
 import { html, noBreaks, raw, type Raw } from '../html';
+import { REEL_SECTION } from '../reel';
 import { blogUrl, leadFields, logosOf, logoTile, PHONE_FIELD, plans, statOf, techGroups, techItem } from '../sections';
 import { A, faqItems, ico, renderPage } from '../shell';
 import { copy, fill, pick, thai, titleOf } from '../text';
@@ -141,6 +142,7 @@ export async function renderHome(): Promise<string> {
   if (!noc) tpl = tpl.replace(/<section class="noc"[\s\S]*?<\/section>\n?/, '');
   const main = fill(tpl, {
     ...hero(h),
+    reel: REEL_SECTION,
     clients: clients(h),
     orgs: statOf(c, /องค์กร/)?.target ?? 80,
     svcTabs: svcTabs(h),

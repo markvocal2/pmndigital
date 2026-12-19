@@ -7,8 +7,10 @@ import { copy, fill, pick } from './text';
 export const SITE = 'https://pmndigital.co';
 /** Where the design's files live (written by tools/site-design/build.py). */
 export const A = '/assets/site/';
+/** The home page's scroll-driven story: film, frames and GSAP. Kept outside A, which build.py rewrites. */
+export const REEL = '/assets/reel/';
 /** Bump when anything under public/assets changes (cache-busting query). */
-export const ASSET_V = '202612171';
+export const ASSET_V = '202612191';
 
 export type NavKey = 'home' | 'services' | 'portfolio' | 'pricing' | 'contact' | 'blog' | 'status' | null;
 
@@ -97,7 +99,7 @@ export function renderPage(o: PageOpts): string {
   };
   const lds = home ? [orgLd, ...(o.ld ?? [])] : (o.ld ?? []);
   const css = home
-    ? ['style.css', 'brief/brief.css', 'brief/ring.css', 'brief/erp.css', 'live.css']
+    ? ['style.css', 'brief/brief.css', 'brief/ring.css', 'brief/erp.css', 'live.css', 'reel.css']
     : ['style.css', 'pages/pages.css', ...(o.company ? ['pages/company.css'] : []), 'live.css'];
   const js = home
     ? ['mascot-init.js', 'brief/erp.js', 'brief/brief.js', 'brief/ring.js']
@@ -136,7 +138,7 @@ ${o.main}
 </main>${o.bodyClass === 'p-art' ? raw('<div class="bar" aria-hidden="true"><i></i></div>') : ''}
 ${home ? raw(foot.value.replace('<button class="ask"', `${FLY}\n<button class="ask"`)) : foot}
 ${home ? '' : html`<template id="faq">${faqItems(ctx.home.faqs)}</template>\n`}<script src="${A}live.js"></script><script src="${A}chat.js"></script>
-${home ? html`<script src="${A}app.js"></script>\n` : ''}${js.map((f) => html`<script type="module" src="${A + f}"></script>\n`)}</body>
+${home ? html`<script src="${A}app.js"></script>\n` : ''}${home ? html`<script src="${REEL}vendor/gsap.min.js" defer></script><script src="${REEL}vendor/ScrollTrigger.min.js" defer></script><script src="${A}reel.js" defer></script>\n` : ''}${js.map((f) => html`<script type="module" src="${A + f}"></script>\n`)}</body>
 </html>
 `;
   // Every local asset gets the release stamp: artwork keeps its filename across design updates,
